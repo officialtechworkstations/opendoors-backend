@@ -1,8 +1,10 @@
 <?php 
 require dirname(dirname(__FILE__)) . '/include/reconfig.php';
 require dirname(dirname(__FILE__)) . '/include/estate.php';
+require dirname(dirname(__FILE__)) . '/include/auth.php';
 header('Content-type: text/json');
 $data = json_decode(file_get_contents('php://input'), true);
+$authenticatedUid = requireAuth();
 if($data['uid'] == '' or $data['book_id'] == '')
 {
  $returnArr = array("ResponseCode"=>"401","Result"=>"false","ResponseMsg"=>"Something Went Wrong!");    
@@ -10,8 +12,16 @@ if($data['uid'] == '' or $data['book_id'] == '')
 else
 {
 	 $book_id = $rstate->real_escape_string($data['book_id']);
- $uid =  $rstate->real_escape_string($data['uid']);
+ $uid = $authenticatedUid;
 $check_status = $rstate->query("select * from tbl_book where add_user_id=".$uid." and id=".$book_id." and book_status='Booked'")->num_rows;
+if ($check_status != 0) {
+    $paymentCheck = $rstate->query("SELECT b.p_method_id, p.status AS payment_status FROM tbl_book b LEFT JOIN paystack_transactions p ON p.reference=b.transaction_id AND p.uid=b.uid AND p.purpose='booking' AND p.resource_id=b.id WHERE b.id=" . (int) $book_id . " AND b.add_user_id=" . (int) $uid . " LIMIT 1")->fetch_assoc();
+    if ($paymentCheck && (int) $paymentCheck['p_method_id'] === 6 && $paymentCheck['payment_status'] !== 'paid') {
+        http_response_code(409);
+        echo json_encode(['ResponseCode'=>'409','Result'=>'false','ResponseMsg'=>'Payment must be verified before confirming this booking.']);
+        exit;
+    }
+}
 if($check_status != 0)
 {
  $table="tbl_book";

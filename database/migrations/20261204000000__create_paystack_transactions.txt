@@ -1,0 +1,14 @@
+CREATE TABLE IF NOT EXISTS `paystack_transactions` (
+  `reference` VARCHAR(100) NOT NULL PRIMARY KEY,
+  `uid` INT NOT NULL,
+  `purpose` ENUM('booking','package','wallet') NOT NULL,
+  `resource_id` INT NOT NULL DEFAULT 0,
+  `amount_kobo` BIGINT UNSIGNED NOT NULL,
+  `currency` CHAR(3) NOT NULL DEFAULT 'NGN',
+  `mode` ENUM('test','live') NOT NULL,
+  `status` ENUM('pending','paid','failed') NOT NULL DEFAULT 'pending',
+  `provider_id` VARCHAR(32) NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `paid_at` DATETIME NULL,
+  INDEX `paystack_transactions_user` (`uid`,`created_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
