@@ -28,7 +28,7 @@ if (! $valid && $signature !== '') {
 }
 if (! $valid) { checkoutError(401, 'WEBHOOK_SIGNATURE_INVALID', 'Invalid webhook signature.'); }
 $event = json_decode($raw, true);
-if (! is_array($event) || ($event['event'] ?? '') !== 'charge.success') {
+if (! is_array($event) || ! in_array($event['event'] ?? '', ['charge.success', 'charge.failed'], true)) {
     echo json_encode(['success'=>true]);
     exit;
 }
@@ -44,6 +44,10 @@ try { $secret = checkoutSecret(); $mode = checkoutMode(); }
 catch (Throwable $e) { checkoutError(503, 'PAYMENT_UNAVAILABLE', 'Payment service is unavailable.'); }
 if ($record['mode'] !== $mode) { echo json_encode(['success'=>true]); exit; }
 $verified = checkoutRequest('/transaction/verify/' . rawurlencode($reference), $secret);
+if ($verified && checkoutMarkFailed($rstate, $reference, $verified)) {
+    echo json_encode(['success'=>true]);
+    exit;
+}
 if (! $verified || ! checkoutSettle($rstate, $reference, $verified)) {
     checkoutError(503, 'PAYMENT_NOT_VERIFIED', 'Payment verification is pending.');
 }

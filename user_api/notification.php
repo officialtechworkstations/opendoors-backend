@@ -1,23 +1,24 @@
-<?php 
-require dirname( dirname(__FILE__) ).'/include/reconfig.php';
+<?php
+require dirname(dirname(__FILE__)) . '/include/reconfig.php';
+require dirname(dirname(__FILE__)) . '/include/auth.php';
 header('Content-type: text/json');
-$data = json_decode(file_get_contents('php://input'), true);
-if($data['uid'] == '')
-{
-    $returnArr = array("ResponseCode"=>"401","Result"=>"false","ResponseMsg"=>"Something Went Wrong!");
+
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    errorResponse('Method Not Allowed. Expected POST.', 405);
 }
-else
-{
-	$uid =  $rstate->real_escape_string($data['uid']);
-    
-    
-    
-$check = $rstate->query("select * from tbl_notification where uid=".$uid."");
+
+$data = json_decode(file_get_contents('php://input'), true) ?? [];
+$uid = requireAuth($data['uid'] ?? null);
+
+$stmt = $rstate->prepare('SELECT id, uid, datetime, title, description, type, booking_id, prop_id, enquiry_id FROM tbl_notification WHERE uid = ?');
+$stmt->bind_param('i', $uid);
+$stmt->execute();
+$result = $stmt->get_result();
+
 $op = array();
-while($row = $check->fetch_assoc())
-{
-		$op[] = $row;
+while ($row = $result->fetch_assoc()) {
+    $op[] = array_map(static fn ($value) => $value === null ? null : (string) $value, $row);
 }
-$returnArr = array("NotificationData"=>$op,"ResponseCode"=>"200","Result"=>"true","ResponseMsg"=>"Notification List Get Successfully!!");
-}
+
+$returnArr = array("NotificationData" => $op, "ResponseCode" => "200", "Result" => "true", "ResponseMsg" => "Notification List Get Successfully!!");
 echo json_encode($returnArr);
