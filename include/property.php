@@ -1601,7 +1601,7 @@ if (isset($_POST["type"])) {
         } elseif ($coll_type == "confirmed_book") {
             $table = "tbl_book";
             $field = "book_status='" . $status . "'";
-            $where = "where id=" . $id . "";
+            $where = "where id=" . (int) $id . " and payment_status IN ('paid','legacy')";
             $h = new Estate();
             $check = $h->restateupdateData_single($field, $table, $where);
             if ($check == 1) {

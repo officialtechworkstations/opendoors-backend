@@ -11,7 +11,7 @@ if($pro_id <= 0)
 }
 else 
 {
- $book = $rstate->query("select check_in,check_out from tbl_book where prop_id=".$pro_id." and book_status!='Cancelled'");
+ $book = $rstate->query("select check_in,check_out from tbl_book where prop_id=".$pro_id." and book_status!='Cancelled' and (payment_status IN ('paid','legacy') OR (payment_status='pending' AND hold_expires_at > '".date('Y-m-d H:i:s')."'))");
  $l = array();
  while($row = $book->fetch_assoc())
  {

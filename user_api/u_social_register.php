@@ -174,7 +174,7 @@ if ($refercode !== '') {
     $valid_refer = $rstate->query("select * from tbl_user where refercode=" . (int) $refercode . "")->num_rows != 0;
     if ($valid_refer) {
         $wallet         = $rstate->query("select * from tbl_setting")->fetch_assoc();
-        $fin            = $wallet['scredit'];
+        $fin            = '0';
         $field_values[] = "wallet";
         $data_values[]  = "$fin";
         // overwrite parentcode with the referrer's code
@@ -185,7 +185,7 @@ if ($refercode !== '') {
 $h   = new Estate();
 $uid = $h->restateinsertdata_Api_Id($field_values, $data_values, "tbl_user");
 
-if ($valid_refer) {
+if ($valid_refer && (float) $fin > 0) {
     $h->restateinsertdata_Api(
         ["uid", "message", "status", "amt", "tdate"],
         ["$uid", 'Sign up Credit Added!!', 'Credit', "$fin", "$timestamp"],

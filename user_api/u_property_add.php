@@ -13,6 +13,7 @@
 require dirname(dirname(__FILE__)) . '/include/reconfig.php';
 require dirname(dirname(__FILE__)) . '/include/auth.php';
 require dirname(dirname(__FILE__)) . '/include/estate.php';
+require_once dirname(dirname(__FILE__)) . '/include/subscriptions.php';
 
 header('Content-Type: application/json');
 
@@ -46,8 +47,8 @@ $plimit = $data['plimit'] ?? '';
 $country_id = $data['country_id'] ?? '';
 $pbuysell = $data['pbuysell'] ?? '';
 $party_allowed = !empty($data['party_allowed']) ? 1 : 0;
-$party_cost = $data['party_cost'] ?? '';
-$caution_fee = $data['caution_fee'] ?? '';
+$party_cost = is_numeric($data['party_cost'] ?? null) ? (float) $data['party_cost'] : 0;
+$caution_fee = is_numeric($data['caution_fee'] ?? null) ? (float) $data['caution_fee'] : 0;
 
 // Validate required fields
 $requiredFields = compact(
@@ -70,6 +71,29 @@ if ($party_allowed === 1 && empty($party_cost)) {
 $img = $data['img'] ?? '';
 if (empty($img)) {
     errorResponse('Property image is required.', 400, 'PROPERTY_MISSING_FIELDS');
+}
+
+expireLapsedSubscription($rstate, (int) $auth_uid);
+$rstate->begin_transaction();
+$lock = $rstate->prepare('SELECT id FROM tbl_user WHERE id = ? FOR UPDATE');
+$lockUid = (int) $auth_uid;
+$lock->bind_param('i', $lockUid);
+$lock->execute();
+$lock->get_result();
+$listingLimit = freeListingLimit();
+$listingCounts = hostListingCounts($rstate, $lockUid);
+if (! hostHasPaidEntitlement($rstate, $lockUid) && $listingCounts['total'] >= $listingLimit) {
+    $rstate->rollback();
+    http_response_code(403);
+    echo json_encode([
+        'ResponseCode' => '403',
+        'Result' => 'false',
+        'ResponseMsg' => 'Free hosts can have up to ' . $listingLimit . ' listings. Subscribe to a package to add more.',
+        'error_code' => 'LISTING_LIMIT_REACHED',
+        'listing_limit' => $listingLimit,
+        'listing_count' => $listingCounts['total'],
+    ]);
+    exit;
 }
 
 $img  = str_replace('data:image/png;base64,', '', $img);
@@ -96,13 +120,21 @@ $data_values = [
 ];
 
 $h     = new Estate();
-$check = $h->restateinsertdata_Api($field_values, $data_values, 'tbl_property');
+try {
+    $check = $h->restateinsertdata_Api($field_values, $data_values, 'tbl_property');
+} catch (Throwable $e) {
+    error_log('u_property_add failed for user ' . $lockUid . ': ' . $e->getMessage());
+    $check = false;
+}
 
 if (! $check) {
+    $rstate->rollback();
+    @unlink($fname);
     errorResponse('Failed to create property. Please try again.', 500, 'PROPERTY_CREATE_FAILED');
 }
 
 $new_prop_id = (int)$rstate->insert_id;
+$rstate->commit();
 
 successResponse('Property created successfully.', [
     'prop_id' => $new_prop_id,

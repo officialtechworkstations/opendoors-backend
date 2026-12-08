@@ -1,0 +1,28 @@
+ALTER TABLE `tbl_book`
+  ADD COLUMN `payment_status` VARCHAR(16) NOT NULL DEFAULT 'legacy' AFTER `transaction_id`,
+  ADD COLUMN `hold_expires_at` DATETIME NULL DEFAULT NULL AFTER `payment_status`,
+  ADD COLUMN `payment_reference` VARCHAR(100) NULL DEFAULT NULL AFTER `hold_expires_at`,
+  ADD COLUMN `nightly_price` DECIMAL(12,2) NULL DEFAULT NULL AFTER `payment_reference`,
+  ADD COLUMN `guest_payment` DECIMAL(12,2) NULL DEFAULT NULL AFTER `nightly_price`,
+  ADD COLUMN `commission_rate` DECIMAL(5,2) NULL DEFAULT NULL AFTER `guest_payment`,
+  ADD COLUMN `platform_commission` DECIMAL(12,2) NULL DEFAULT NULL AFTER `commission_rate`,
+  ADD COLUMN `host_earning` DECIMAL(12,2) NULL DEFAULT NULL AFTER `platform_commission`,
+  ADD COLUMN `referral_discount` DECIMAL(12,2) NOT NULL DEFAULT 0 AFTER `host_earning`,
+  ADD KEY `tbl_book_payment_status` (`payment_status`),
+  ADD KEY `tbl_book_prop_dates` (`prop_id`, `check_in`, `check_out`);
+
+ALTER TABLE `paystack_transactions`
+  MODIFY `status` ENUM('pending','paid','failed','review') NOT NULL DEFAULT 'pending',
+  ADD COLUMN `review_reason` VARCHAR(64) NULL DEFAULT NULL AFTER `paid_at`;
+
+CREATE TABLE IF NOT EXISTS `tbl_referral_rewards` (
+  `id` INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  `referrer_uid` INT NOT NULL,
+  `referee_uid` INT NOT NULL,
+  `reward_type` ENUM('referee_booking_discount','referrer_wallet_credit') NOT NULL,
+  `amount` DECIMAL(12,2) NOT NULL,
+  `booking_id` INT NOT NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY `tbl_referral_rewards_once` (`referee_uid`, `reward_type`),
+  KEY `tbl_referral_rewards_referrer` (`referrer_uid`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

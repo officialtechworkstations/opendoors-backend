@@ -1,5 +1,6 @@
 <?php 
 require dirname( dirname(__FILE__) ).'/include/reconfig.php';
+require_once dirname( dirname(__FILE__) ).'/include/bookings.php';
 header('Content-type: text/json');
 $data = json_decode(file_get_contents('php://input'), true);
 $pol = array();
@@ -18,9 +19,7 @@ if($pro_id <= 0 or ! $validDate($check_in) or ! $validDate($check_out))
 else 
 {
 	
- $check_date = $rstate->query("SELECT * FROM tbl_book WHERE (check_in BETWEEN '".$check_in."' and '".$check_out."' OR check_out BETWEEN '".$check_in."' and '".$check_out."') and prop_id=".$pro_id." and book_status!='Cancelled'");
- 
- if ($check_date->num_rows != 0) {
+ if ($check_out <= $check_in || bookingConflictExists($rstate, $pro_id, $check_in, $check_out)) {
         $returnArr = array(
             "ResponseCode" => "401",
             "Result" => "false",

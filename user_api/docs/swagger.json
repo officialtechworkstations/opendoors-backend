@@ -12,6 +12,448 @@
     }
   ],
   "paths": {
+    "/bookings/quote.php": {
+      "get": {
+        "summary": "Booking quote",
+        "tags": [
+          "Bookings"
+        ],
+        "description": "Server-side price for a stay. Nights exclude the check-out day, tax is 0, and the 10% platform commission comes out of host earnings (the guest does not pay it). Send a Bearer token so referral discounts are included.",
+        "parameters": [
+          {
+            "name": "prop_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            },
+            "example": 9104
+          },
+          {
+            "name": "check_in",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "example": "2026-12-24"
+          },
+          {
+            "name": "check_out",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "example": "2026-12-25"
+          },
+          {
+            "name": "guests",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Quote",
+            "content": {
+              "application/json": {
+                "example": {
+                  "quote": {
+                    "prop_id": 9104,
+                    "prop_title": "Fixture Apartment",
+                    "check_in": "2026-12-24",
+                    "check_out": "2026-12-25",
+                    "nights": 1,
+                    "total_day": 1,
+                    "guests": 2,
+                    "currency": "NGN",
+                    "nightly_price": "50000.00",
+                    "subtotal": "50000.00",
+                    "tax": "0.00",
+                    "referral_discount": "0.00",
+                    "guest_payment": "50000.00",
+                    "amount_kobo": 5000000,
+                    "commission_rate": "10.00",
+                    "platform_commission": "5000.00",
+                    "host_earning": "45000.00",
+                    "available": true,
+                    "booking_payments_enabled": true
+                  },
+                  "ResponseCode": "200",
+                  "Result": "true",
+                  "ResponseMsg": "Quote calculated."
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "BOOKING_PROPERTY_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "example": {
+                  "ResponseCode": "404",
+                  "Result": "false",
+                  "ResponseMsg": "This property is not available for booking.",
+                  "error_code": "BOOKING_PROPERTY_UNAVAILABLE"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "BOOKING_OWN_PROPERTY",
+            "content": {
+              "application/json": {
+                "example": {
+                  "ResponseCode": "409",
+                  "Result": "false",
+                  "ResponseMsg": "You cannot book your own property.",
+                  "error_code": "BOOKING_OWN_PROPERTY"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "BOOKING_DATES_INVALID",
+            "content": {
+              "application/json": {
+                "example": {
+                  "ResponseCode": "422",
+                  "Result": "false",
+                  "ResponseMsg": "Check-out must be at least one night after check-in.",
+                  "error_code": "BOOKING_DATES_INVALID"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bookings/create.php": {
+      "post": {
+        "summary": "Reserve a booking (also served at /u_book.php)",
+        "tags": [
+          "Bookings"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Creates an unpaid booking hold priced on the server, then pay it with POST /paystack/initialize.php (purpose booking, resource_id book_id). Client-sent subtotal, total, tax and prop_price are ignored. Sending the same property and dates again while the hold is active returns the same booking (reused true). Wallet, coupon and non-Paystack payments are rejected.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "prop_id",
+                  "check_in",
+                  "check_out"
+                ],
+                "properties": {
+                  "prop_id": {
+                    "type": "integer",
+                    "example": 9104
+                  },
+                  "check_in": {
+                    "type": "string",
+                    "example": "2026-12-24"
+                  },
+                  "check_out": {
+                    "type": "string",
+                    "example": "2026-12-25"
+                  },
+                  "noguest": {
+                    "type": "integer",
+                    "example": 2
+                  },
+                  "total_day": {
+                    "type": "integer",
+                    "example": 1,
+                    "description": "Optional. Rejected if it differs from the nights between the dates."
+                  },
+                  "book_for": {
+                    "type": "string",
+                    "enum": [
+                      "self",
+                      "other"
+                    ]
+                  },
+                  "add_note": {
+                    "type": "string"
+                  },
+                  "p_method_id": {
+                    "type": "integer",
+                    "example": 6
+                  },
+                  "fname": {
+                    "type": "string"
+                  },
+                  "lname": {
+                    "type": "string"
+                  },
+                  "gender": {
+                    "type": "string"
+                  },
+                  "email": {
+                    "type": "string"
+                  },
+                  "mobile": {
+                    "type": "string"
+                  },
+                  "ccode": {
+                    "type": "string"
+                  },
+                  "country": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Reserved",
+            "content": {
+              "application/json": {
+                "example": {
+                  "booking": {
+                    "book_id": 9208,
+                    "payment_status": "pending",
+                    "hold_expires_at": "2026-12-08 16:10:00",
+                    "check_in": "2026-12-24",
+                    "check_out": "2026-12-25",
+                    "nights": 1,
+                    "total_day": 1,
+                    "currency": "NGN",
+                    "nightly_price": "50000.00",
+                    "subtotal": "50000.00",
+                    "tax": "0.00",
+                    "referral_discount": "0.00",
+                    "guest_payment": "50000.00",
+                    "amount_kobo": 5000000
+                  },
+                  "book_id": 9208,
+                  "reused": false,
+                  "ResponseCode": "200",
+                  "Result": "true",
+                  "ResponseMsg": "Booking is reserved. Complete payment to confirm it."
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "AUTH_MISSING",
+            "content": {
+              "application/json": {
+                "example": {
+                  "ResponseCode": "401",
+                  "Result": "false",
+                  "ResponseMsg": "Authentication required. Provide a Bearer token.",
+                  "error_code": "AUTH_MISSING"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "BOOKING_DATES_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "example": {
+                  "ResponseCode": "409",
+                  "Result": "false",
+                  "ResponseMsg": "These dates are no longer available.",
+                  "error_code": "BOOKING_DATES_UNAVAILABLE"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "BOOKING_OPTION_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "example": {
+                  "ResponseCode": "422",
+                  "Result": "false",
+                  "ResponseMsg": "Wallet and coupon payments are not available for bookings yet.",
+                  "error_code": "BOOKING_OPTION_UNAVAILABLE"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "BOOKING_PAYMENTS_DISABLED",
+            "content": {
+              "application/json": {
+                "example": {
+                  "ResponseCode": "503",
+                  "Result": "false",
+                  "ResponseMsg": "Booking payments are not available yet.",
+                  "error_code": "BOOKING_PAYMENTS_DISABLED"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/firebase_token.php": {
+      "post": {
+        "summary": "Firebase custom token",
+        "tags": [
+          "Auth"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Returns a Firebase custom token whose uid is the backend user id (plus FIREBASE_UID_PREFIX if set). Sign in to Firebase with it so Firestore rules can trust request.auth.uid.",
+        "responses": {
+          "200": {
+            "description": "Token",
+            "content": {
+              "application/json": {
+                "example": {
+                  "firebase_token": "<jwt>",
+                  "firebase_uid": "9005",
+                  "expires_in": 3600,
+                  "ResponseCode": "200",
+                  "Result": "true",
+                  "ResponseMsg": "Firebase token issued."
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "FIREBASE_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "example": {
+                  "ResponseCode": "503",
+                  "Result": "false",
+                  "ResponseMsg": "Chat sign-in is not available right now.",
+                  "error_code": "FIREBASE_UNAVAILABLE"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/chat/notify.php": {
+      "post": {
+        "summary": "Send a chat push",
+        "tags": [
+          "Chat"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Call after writing a Firestore message. The server reads the conversation and message from Firestore, checks that the caller sent it and is a participant, and pushes to the other participants once per message.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "conversation_id",
+                  "message_id"
+                ],
+                "properties": {
+                  "conversation_id": {
+                    "type": "string"
+                  },
+                  "message_id": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Processed",
+            "content": {
+              "application/json": {
+                "example": {
+                  "notified": 1,
+                  "duplicates_or_skipped": 0,
+                  "ResponseCode": "200",
+                  "Result": "true",
+                  "ResponseMsg": "Chat notification processed."
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "CHAT_NOT_PARTICIPANT",
+            "content": {
+              "application/json": {
+                "example": {
+                  "ResponseCode": "403",
+                  "Result": "false",
+                  "ResponseMsg": "You can only send notifications for your own messages.",
+                  "error_code": "CHAT_NOT_PARTICIPANT"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "CHAT_MESSAGE_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "example": {
+                  "ResponseCode": "404",
+                  "Result": "false",
+                  "ResponseMsg": "Message not found.",
+                  "error_code": "CHAT_MESSAGE_NOT_FOUND"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "CHAT_REQUEST_INVALID",
+            "content": {
+              "application/json": {
+                "example": {
+                  "ResponseCode": "422",
+                  "Result": "false",
+                  "ResponseMsg": "conversation_id and message_id are required.",
+                  "error_code": "CHAT_REQUEST_INVALID"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "FIREBASE_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "example": {
+                  "ResponseCode": "503",
+                  "Result": "false",
+                  "ResponseMsg": "Chat notifications are not available right now.",
+                  "error_code": "FIREBASE_UNAVAILABLE"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/notifications/index.php": {
       "get": {
         "summary": "List my notifications",

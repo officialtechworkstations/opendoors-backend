@@ -1,15 +1,17 @@
 <?php
 require dirname(dirname(__FILE__)) . "/include/reconfig.php";
+require_once dirname(dirname(__FILE__)) . '/include/public_input.php';
 header("Content-type: text/json");
 $data        = json_decode(file_get_contents("php://input"), true);
+$data = publicBrowseInput($data, $rstate);
 $pol         = [];
 $c           = [];
 $uid         = $data["uid"];
-$keyword     = $data["keyword"];
-$country_id  = $data["country_id"];
-$facility    = $data['facility'];
-$price       = $data['price'];
-$is_featured = $data['is_featured'];
+$keyword     = $data["keyword"] ?? "";
+$country_id  = $data["country_id"] ?? "";
+$facility    = $data['facility'] ?? [];
+$price       = $data['price'] ?? '';
+$is_featured = $data['is_featured'] ?? '';
 
 if (($keyword == "" && $price == "" && empty($facility)) or $uid == "" or $country_id == "") {
     $returnArr = [
@@ -37,7 +39,7 @@ if (($keyword == "" && $price == "" && empty($facility)) or $uid == "" or $count
                     $additional_query .= ' AND FIND_IN_SET(' . ($value) . ', facility) > 0';
                 }
             }
-        } elseif (is_string($facility)) {
+        } elseif (is_string($facility) && $facility !== '') {
             $additional_query .= ' AND FIND_IN_SET(' . ($facility) . ', facility) > 0';
         }
 
@@ -54,7 +56,7 @@ if (($keyword == "" && $price == "" && empty($facility)) or $uid == "" or $count
 
         $facility_search_query = "";
         if (!empty($keyword)) {
-            $fac_esc = $rstate->real_escape_string($keyword);
+            $fac_esc = $keyword;
             $fac_sel = $rstate->query("SELECT id FROM `tbl_facility` WHERE `title` COLLATE utf8mb4_general_ci LIKE '%" . $fac_esc . "%'");
             if ($fac_sel && $fac_sel->num_rows > 0) {
                 while ($fac_row = $fac_sel->fetch_assoc()) {
@@ -114,7 +116,6 @@ if (($keyword == "" && $price == "" && empty($facility)) or $uid == "" or $count
             "ResponseCode"   => "200",
             "Result"         => "false",
             "ResponseMsg"    => "Search Property Not Founded!",
-            "error"          => $th->getMessage(),
         ]);
         exit;
     }

@@ -19,7 +19,7 @@ $f = array();
 $v = array();
 $vr=array();
 $po = array();
-$sel = $rstate->query("select * from tbl_book where id=".$book_id." and (uid=".$uid." or add_user_id=".$uid.")")->fetch_assoc();
+$sel = $rstate->query("select * from tbl_book where id=".$book_id." and (uid=".$uid." or (add_user_id=".$uid." and payment_status IN ('paid','legacy')))")->fetch_assoc();
 if (! $sel) {
 	http_response_code(404);
 	echo json_encode(array("ResponseCode"=>"404","Result"=>"false","ResponseMsg"=>"Booking not found!"));
@@ -36,6 +36,15 @@ if (! $sel) {
 		$fp['payment_title'] = $prop['title'];
 		$fp['subtotal'] = $sel['subtotal'];
 		$fp['total'] = $sel['total'];
+		$fp['payment_status'] = $sel['payment_status'];
+		$fp['hold_expires_at'] = $sel['hold_expires_at'];
+		$fp['guest_payment'] = $sel['guest_payment'] ?? $sel['total'];
+		$fp['referral_discount'] = $sel['referral_discount'];
+		if ((int) $sel['add_user_id'] === (int) $uid) {
+			$fp['commission_rate'] = $sel['commission_rate'];
+			$fp['platform_commission'] = $sel['platform_commission'];
+			$fp['host_earning'] = $sel['host_earning'] ?? $sel['total'];
+		}
 		$fp['tax'] = $sel['tax'];
 		$fp['cou_amt'] = $sel['cou_amt'];
 		$fp['wall_amt'] = $sel['wall_amt'];

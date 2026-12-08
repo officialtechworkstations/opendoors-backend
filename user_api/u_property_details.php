@@ -1,10 +1,12 @@
 <?php
 require dirname(dirname(__FILE__)) . '/include/reconfig.php';
+require_once dirname(dirname(__FILE__)) . '/include/public_input.php';
 header('Content-type: text/json');
 $data = json_decode(file_get_contents('php://input') , true);
+$data = publicBrowseInput($data, $rstate);
 $pol = array();
 $c = array();
-$pro_id = $data['pro_id'];
+$pro_id = $data['pro_id'] ?? '';
 $uid = $data['uid'];
 if ($pro_id == '' or $uid == '') {
     $returnArr = array(
@@ -90,7 +92,8 @@ if ($pro_id == '' or $uid == '') {
     $fp['caution_fee'] = $sel['caution_fee'];
     $fp['IS_FAVOURITE'] = $rstate->query("select * from tbl_fav where uid=" . $uid . " and property_id=" . $sel['id'] . "")->num_rows;
 
-    $fac = $rstate->query("select img,title from tbl_facility where id IN(" . $sel['facility'] . ")");
+    $facilityIds = implode(',', array_filter(array_map('intval', explode(',', (string) $sel['facility']))));
+    $fac = $rstate->query("select img,title from tbl_facility where id IN(" . ($facilityIds !== '' ? $facilityIds : '0') . ")");
 
 	if ($fac->num_rows) {
 		while ($row = $fac->fetch_assoc()) {

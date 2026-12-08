@@ -19,10 +19,10 @@ else
  $uid = $authenticatedUid;
 $check_status = $rstate->query("select * from tbl_book where add_user_id=".$uid." and id=".$book_id." and book_status='Booked'")->num_rows;
 if ($check_status != 0) {
-    $paymentCheck = $rstate->query("SELECT b.p_method_id, p.status AS payment_status FROM tbl_book b LEFT JOIN paystack_transactions p ON p.reference=b.transaction_id AND p.uid=b.uid AND p.purpose='booking' AND p.resource_id=b.id WHERE b.id=" . (int) $book_id . " AND b.add_user_id=" . (int) $uid . " LIMIT 1")->fetch_assoc();
-    if ($paymentCheck && (int) $paymentCheck['p_method_id'] === 6 && $paymentCheck['payment_status'] !== 'paid') {
+    $paymentCheck = $rstate->query("SELECT payment_status FROM tbl_book WHERE id=" . (int) $book_id . " AND add_user_id=" . (int) $uid . " LIMIT 1")->fetch_assoc();
+    if ($paymentCheck && ! in_array($paymentCheck['payment_status'], ['paid', 'legacy'], true)) {
         http_response_code(409);
-        echo json_encode(['ResponseCode'=>'409','Result'=>'false','ResponseMsg'=>'Payment must be verified before confirming this booking.']);
+        echo json_encode(['ResponseCode'=>'409','Result'=>'false','ResponseMsg'=>'Payment must be verified before confirming this booking.','error_code'=>'BOOKING_NOT_PAID']);
         exit;
     }
 }

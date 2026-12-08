@@ -10,7 +10,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 $data = json_decode(file_get_contents('php://input'), true) ?? [];
 $uid = requireAuth($data['uid'] ?? null);
 
-$stmt = $rstate->prepare('SELECT id, uid, datetime, title, description, type, booking_id, prop_id, enquiry_id FROM tbl_notification WHERE uid = ?');
+$stmt = $rstate->prepare('SELECT id, uid, datetime, title, description, type, booking_id, prop_id, enquiry_id FROM tbl_notification WHERE uid = ? AND type <> "chat"');
 $stmt->bind_param('i', $uid);
 $stmt->execute();
 $result = $stmt->get_result();

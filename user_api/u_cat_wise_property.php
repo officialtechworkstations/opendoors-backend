@@ -1,10 +1,12 @@
 <?php
 require dirname(dirname(__FILE__)) . '/include/reconfig.php';
+require_once dirname(dirname(__FILE__)) . '/include/public_input.php';
 require dirname(dirname(__FILE__)) . '/include/estate.php';
 header('Content-type: text/json');
 $data = json_decode(file_get_contents('php://input'), true);
+$data = publicBrowseInput($data, $rstate);
 
-if ($data['uid'] == '' or $data['cid'] == '' or $data['country_id'] == '') {
+if (($data['cid'] ?? '') === '' or ($data['country_id'] ?? '') === '') {
     $returnArr = array(
         "ResponseCode" => "401",
         "Result" => "false",

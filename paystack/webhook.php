@@ -1,6 +1,7 @@
 <?php
 require dirname(__DIR__) . '/include/reconfig.php';
-require dirname(__DIR__) . '/include/paystack_checkout.php';
+require_once dirname(__DIR__) . '/include/paystack_checkout.php';
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') { checkoutError(405, 'METHOD_NOT_ALLOWED', 'Method Not Allowed. Expected POST.'); }
 header('Content-Type: application/json');
 $raw = file_get_contents('php://input');
 $signature = $_SERVER['HTTP_X_PAYSTACK_SIGNATURE'] ?? '';
@@ -34,21 +35,25 @@ if (! is_array($event) || ! in_array($event['event'] ?? '', ['charge.success', '
 }
 $payment = $event['data'] ?? [];
 $reference = (string) ($payment['reference'] ?? '');
-if (! preg_match('/^OD-(BOOKING|PACKAGE|WALLET)-[a-f0-9]{24}$/', $reference)) { echo json_encode(['success'=>true]); exit; }
-$stmt = $rstate->prepare('SELECT mode FROM paystack_transactions WHERE reference=?');
-$stmt->bind_param('s', $reference);
-$stmt->execute();
-$record = $stmt->get_result()->fetch_assoc();
-if (! $record) { echo json_encode(['success'=>true]); exit; }
+if (! preg_match(CHECKOUT_REFERENCE_PATTERN, $reference)) { echo json_encode(['success'=>true]); exit; }
+$record = checkoutRecordFor($rstate, $reference);
+if (! $record || in_array($record['status'], ['paid', 'review'], true)) { echo json_encode(['success'=>true]); exit; }
 try { $secret = checkoutSecret(); $mode = checkoutMode(); }
 catch (Throwable $e) { checkoutError(503, 'PAYMENT_UNAVAILABLE', 'Payment service is unavailable.'); }
 if ($record['mode'] !== $mode) { echo json_encode(['success'=>true]); exit; }
 $verified = checkoutRequest('/transaction/verify/' . rawurlencode($reference), $secret);
-if ($verified && checkoutMarkFailed($rstate, $reference, $verified)) {
+if (! $verified || ($verified['reference'] ?? '') !== $reference) {
+    checkoutError(503, 'PAYMENT_NOT_VERIFIED', 'Payment verification is pending.');
+}
+$state = checkoutProviderState($verified);
+if ($state === 'failed') {
+    checkoutMarkFailed($rstate, $reference, $verified);
     echo json_encode(['success'=>true]);
     exit;
 }
-if (! $verified || ! checkoutSettle($rstate, $reference, $verified)) {
+if ($state !== 'success') { echo json_encode(['success'=>true]); exit; }
+$outcome = checkoutSettle($rstate, $reference, $verified);
+if (! in_array($outcome, ['paid', 'review', 'invalid'], true)) {
     checkoutError(503, 'PAYMENT_NOT_VERIFIED', 'Payment verification is pending.');
 }
 echo json_encode(['success'=>true]);

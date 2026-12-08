@@ -4,10 +4,11 @@ if (! defined('NOTIFICATION_TYPE_ENQUIRY')) {
     define('NOTIFICATION_TYPE_ENQUIRY', 'enquiry');
     define('NOTIFICATION_TYPE_BOOKING', 'booking');
     define('NOTIFICATION_TYPE_BOOKING_PAYMENT_FAILED', 'booking_payment_failed');
+    define('NOTIFICATION_TYPE_CHAT', 'chat');
 }
 
 if (! function_exists('notifyUser')) {
-    function notifyUser(mysqli $db, int $uid, string $type, string $title, string $description, string $eventKey, array $refs = []): ?int
+    function notifyUser(mysqli $db, int $uid, string $type, string $title, string $description, string $eventKey, array $refs = [], array $extraData = []): ?int
     {
         if ($uid <= 0 || $eventKey === '') {
             return null;
@@ -41,7 +42,7 @@ if (! function_exists('notifyUser')) {
             'prop_id' => $propId !== null ? (string) $propId : '',
             'enquiry_id' => $enquiryId !== null ? (string) $enquiryId : '',
         ];
-        sendOneSignalPush($uid, $title, $description, $data);
+        sendOneSignalPush($uid, $title, $description, array_merge($data, $extraData));
 
         return $notificationId;
     }

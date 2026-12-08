@@ -1,6 +1,7 @@
 <?php
 require dirname(dirname(__FILE__)) . "/include/reconfig.php";
 require_once dirname(dirname(__FILE__)) . "/include/auth.php";
+require_once dirname(dirname(__FILE__)) . "/include/subscriptions.php";
 header("Content-type: text/json");
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -53,11 +54,30 @@ if (
         "ResponseMsg" => "Something Went Wrong!",
     ];
 } else {
-    $stmt = $rstate->prepare("SELECT id FROM tbl_property WHERE id=? AND add_user_id=? AND deleted_at IS NULL LIMIT 1");
+    $stmt = $rstate->prepare("SELECT id, status FROM tbl_property WHERE id=? AND add_user_id=? AND deleted_at IS NULL LIMIT 1");
     $stmt->bind_param("ii", $prop_id, $user_id);
     $stmt->execute();
+    $existingProperty = $stmt->get_result()->fetch_assoc();
 
-    if ($stmt->get_result()->fetch_assoc()) {
+    if ($existingProperty && (int) $status === 1 && (int) $existingProperty['status'] !== 1) {
+        expireLapsedSubscription($rstate, (int) $user_id);
+        $listingLimit = freeListingLimit();
+        $listingCounts = hostListingCounts($rstate, (int) $user_id);
+        if (! hostHasPaidEntitlement($rstate, (int) $user_id) && $listingCounts['active'] >= $listingLimit) {
+            http_response_code(403);
+            echo json_encode([
+                'ResponseCode' => '403',
+                'Result' => 'false',
+                'ResponseMsg' => 'Free hosts can have up to ' . $listingLimit . ' active listings. Subscribe to a package to activate more.',
+                'error_code' => 'LISTING_LIMIT_REACHED',
+                'listing_limit' => $listingLimit,
+                'listing_count' => $listingCounts['active'],
+            ]);
+            exit;
+        }
+    }
+
+    if ($existingProperty) {
         $pbuysell = (int) $pbuysell;
         $country_id = (int) $country_id;
         $plimit = (int) $plimit;

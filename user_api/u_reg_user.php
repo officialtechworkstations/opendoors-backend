@@ -67,7 +67,7 @@ if (! is_array($data) || trim((string) ($data['name'] ?? '')) === '' || trim((st
                 $timestamp    = date("Y-m-d H:i:s");
                 $prentcode    = generate_random();
                 $wallet       = $rstate->query("select * from tbl_setting")->fetch_assoc();
-                $fin          = $wallet['scredit'];
+                $fin          = '0';
                 $table        = "tbl_user";
                 $field_values = array(
                     "name",
@@ -117,8 +117,10 @@ if (! is_array($data) || trim((string) ($data['name'] ?? '')) === '' || trim((st
                     "$timestamp"
                 );
                 
-                $h      = new Estate();
-                $checks = $h->restateinsertdata_Api($field_values, $data_values, $table);
+                if ((float) $fin > 0) {
+                    $h      = new Estate();
+                    $checks = $h->restateinsertdata_Api($field_values, $data_values, $table);
+                }
                 
                 $c = $rstate->query("select * from tbl_user where id=" . $check . "")->fetch_assoc();
                 

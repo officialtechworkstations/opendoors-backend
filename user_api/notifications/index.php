@@ -18,13 +18,13 @@ $fetch = $limit + 1;
 if ($lastId > 0) {
     $stmt = $rstate->prepare(
         'SELECT id, uid, datetime, title, description, type, booking_id, prop_id, enquiry_id
-         FROM tbl_notification WHERE uid = ? AND id < ? ORDER BY id DESC LIMIT ?'
+         FROM tbl_notification WHERE uid = ? AND type <> "chat" AND id < ? ORDER BY id DESC LIMIT ?'
     );
     $stmt->bind_param('iii', $uid, $lastId, $fetch);
 } else {
     $stmt = $rstate->prepare(
         'SELECT id, uid, datetime, title, description, type, booking_id, prop_id, enquiry_id
-         FROM tbl_notification WHERE uid = ? ORDER BY id DESC LIMIT ?'
+         FROM tbl_notification WHERE uid = ? AND type <> "chat" ORDER BY id DESC LIMIT ?'
     );
     $stmt->bind_param('ii', $uid, $fetch);
 }

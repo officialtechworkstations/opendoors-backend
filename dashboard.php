@@ -228,7 +228,7 @@ require 'include/main_head.php';
                           <div class="icon"><i data-feather="calendar"></i></div>
                           <div class="sale-content">
                             <h3>Total Waiting Booking</h3>
-                            <p><?php echo $rstate->query("select * from tbl_book where book_status='Booked'")->num_rows;?></p>
+                            <p><?php echo $rstate->query("select * from tbl_book where book_status='Booked' and payment_status IN ('paid','legacy')")->num_rows;?></p>
                           </div>
                         </div>
                       </div>
@@ -361,7 +361,7 @@ require 'include/main_head.php';
                           <div class="icon"><i data-feather="credit-card"></i></div>
                           <div class="sale-content">
                             <h3>Total Booked Earning</h3>
-                            <p><?php $earn =  $rstate->query("select sum(`total`) as total from tbl_book where book_status='Completed'")->fetch_assoc(); 
+                            <p><?php $earn =  $rstate->query("select sum(`total`) as total from tbl_book where book_status='Completed' and payment_status IN ('paid','legacy')")->fetch_assoc(); 
                             echo number_format((float)$earn['total'], 2, '.', '').' '.$set['currency'];?></p>
                           </div>
                         </div>

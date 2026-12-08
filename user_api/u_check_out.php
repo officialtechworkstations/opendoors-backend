@@ -2,6 +2,7 @@
 require dirname(dirname(__FILE__)) . '/include/reconfig.php';
 require dirname(dirname(__FILE__)) . '/include/estate.php';
 require_once dirname(dirname(__FILE__)) . '/include/auth.php';
+require_once dirname(dirname(__FILE__)) . '/include/bookings.php';
 header('Content-type: text/json');
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     errorResponse('Method Not Allowed. Expected POST.', 405);
@@ -27,6 +28,7 @@ if($check_status != 0)
 $h = new Estate();
 	  $check = $h->restateupdateData_Api($field,$table,$where);
 	  $returnArr = array("ResponseCode"=>"200","Result"=>"true","ResponseMsg"=>"Property Check Out Successfully!");
+	  referralGrantReferrerCredit($rstate, $book_id);
 	  
 	  $bdata = $rstate->query("select uid from tbl_book where id=".$book_id."")->fetch_assoc();
 			$udata = $rstate->query("select name from tbl_user where id=".(int) $bdata['uid']."")->fetch_assoc();

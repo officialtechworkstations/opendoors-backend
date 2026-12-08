@@ -26,7 +26,7 @@ if ($uid == '' || $property_id <= 0) {
         "ResponseMsg" => "Something Went Wrong!"
     );
 } else {
-$sql = "SELECT check_in, check_out FROM tbl_book where prop_id=".$property_id." and book_status != 'Cancelled'";
+$sql = "SELECT check_in, check_out FROM tbl_book where prop_id=".$property_id." and book_status!='Cancelled' and (payment_status IN ('paid','legacy') OR (payment_status='pending' AND hold_expires_at > '".date('Y-m-d H:i:s')."'))";
     $result = $rstate->query($sql);
 
     if ($result->num_rows > 0) {

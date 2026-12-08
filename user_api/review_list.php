@@ -1,7 +1,9 @@
 <?php 
 require dirname( dirname(__FILE__) ).'/include/reconfig.php';
+require_once dirname(dirname(__FILE__)) . '/include/public_input.php';
 header('Content-type: text/json');
 $data = json_decode(file_get_contents('php://input'), true);
+$data = publicBrowseInput($data, $rstate);
 $orag_id = $data['orag_id'];
 if ($orag_id == '') {
     $returnArr = array(

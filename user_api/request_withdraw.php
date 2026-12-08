@@ -44,7 +44,7 @@ if ($amt === '' || $r_type === '') {
 		$stmt->execute();
 		$stmt->get_result();
 
-		$stmt = $rstate->prepare("SELECT COALESCE(SUM(total), 0) AS full_total FROM tbl_book WHERE book_status='Completed' AND add_user_id=? AND p_method_id!=2");
+		$stmt = $rstate->prepare("SELECT COALESCE(SUM(COALESCE(host_earning, total)), 0) AS full_total FROM tbl_book WHERE book_status='Completed' AND add_user_id=? AND p_method_id!=2 AND payment_status IN ('paid','legacy')");
 		$stmt->bind_param('i', $owner_id);
 		$stmt->execute();
 		$sales = (float) $stmt->get_result()->fetch_assoc()['full_total'];

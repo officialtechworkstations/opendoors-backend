@@ -1,39 +1,26 @@
 <?php
 require dirname(dirname(__FILE__)) . '/include/reconfig.php';
-$data = json_decode(file_get_contents('php://input'), true);
+require_once dirname(dirname(__FILE__)) . '/include/bookings.php';
 header('Content-type: text/json');
-$user_type = $data['user_type'];
+$data = json_decode(file_get_contents('php://input'), true);
+$userType = is_array($data) && is_string($data['user_type'] ?? null) ? $data['user_type'] : '';
 
-$comission_rate = $rstate->query("SELECT * FROM `tbl_booking_commission` WHERE `user_type` = '$user_type' AND `is_active` = 1");
-$commision_response = [
-    "ResponseCode" => "404", 
-    "Result" => "false", 
-    "ResponseMsg" => "No commission found for this user type", 
-    "commisionRate" => []
-];
-
-if ($comission_rate->num_rows) {
-    $row = $comission_rate->fetch_assoc();
-    $commisionRate = [];
-
-    do {
-        $commisionRate[] = [
-            'amount' => $row['amount'],
-            'type' => $row['amount_type'],
-            'max_amount' => $row['max_amount'],
-            'range_from' => $row['range_from'],
-            'range_to' => $row['range_to'],
-        ];
-    } while ($row = $comission_rate->fetch_assoc());
-
-    $commision_response = [
-        "ResponseCode" => "200", 
-        "Result" => "true", 
-        "ResponseMsg" => "Payout List Get Successfully!!!", 
-        "commisionRate" => $commisionRate,
-    ];
+if (! in_array($userType, ['user', 'host'], true)) {
+    http_response_code(422);
+    echo json_encode(["ResponseCode" => "422", "Result" => "false", "ResponseMsg" => "user_type must be user or host.", "commisionRate" => []]);
+    exit;
 }
 
-echo json_encode($commision_response);
-http_response_code($commision_response['ResponseCode']);
-exit;
+$rate = $userType === 'host' ? bookingCommissionPercent() : 0.0;
+echo json_encode([
+    "ResponseCode" => "200",
+    "Result" => "true",
+    "ResponseMsg" => $userType === 'host' ? "Host commission is deducted from accommodation earnings." : "Guests pay no booking commission.",
+    "commisionRate" => [[
+        'amount' => number_format($rate, 2, '.', ''),
+        'type' => $rate > 0 ? 'percentage' : 'none',
+        'max_amount' => '0.00',
+        'range_from' => '0.00',
+        'range_to' => '0.00',
+    ]],
+]);
