@@ -2,9 +2,11 @@
 require dirname(dirname(__FILE__)) . '/include/reconfig.php';
 require dirname(dirname(__FILE__)) . '/include/estate.php';
 require_once dirname(dirname(__FILE__)) . '/include/subscriptions.php';
+require_once dirname(dirname(__FILE__)) . '/include/auth.php';
 header('Content-type: text/json');
 $data = json_decode(file_get_contents('php://input'), true);
-$uid = (int) ($data['uid'] ?? 0);
+$data = is_array($data) ? $data : [];
+$uid = requireAuth($data['uid'] ?? null);
 if ($uid <= 0) {
 	$returnArr = array(
 		"ResponseCode" => "401",

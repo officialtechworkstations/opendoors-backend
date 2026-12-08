@@ -1,12 +1,17 @@
 <?php
 require dirname(dirname(__FILE__)) . '/include/reconfig.php';
 require dirname(dirname(__FILE__)) . '/include/estate.php';
-$data = json_decode(file_get_contents('php://input'), true);
+require_once dirname(dirname(__FILE__)) . '/include/auth.php';
 header('Content-type: text/json');
-$uid = $data['uid'];
-$rid = $data['pid'];
-$property_type = $data['property_type'];
-if($uid == '' or $rid == '' or $property_type == '')
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    errorResponse('Method Not Allowed. Expected POST.', 405);
+}
+$data = json_decode(file_get_contents('php://input'), true);
+$data = is_array($data) ? $data : [];
+$uid = requireAuth($data['uid'] ?? null);
+$rid = (int) ($data['pid'] ?? 0);
+$property_type = (isset($data['property_type']) && is_numeric($data['property_type'])) ? (int) $data['property_type'] : null;
+if($rid <= 0 or $property_type === null)
 {
 	$returnArr = array("ResponseCode"=>"401","Result"=>"false","ResponseMsg"=>"Something Went wrong  try again !");
 }

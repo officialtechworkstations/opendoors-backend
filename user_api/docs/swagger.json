@@ -263,6 +263,154 @@
           }
         }
       }
+    },
+    "/auth/refresh.php": {
+      "post": {
+        "summary": "Refresh an access token",
+        "description": "Exchange a refresh token for a new access token and a new refresh token. Each refresh token can be used once: store the new one from every response. Reusing an old refresh token signs that session out. Send one refresh request at a time per device.",
+        "tags": [
+          "Auth"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "refresh_token"
+                ],
+                "properties": {
+                  "refresh_token": {
+                    "type": "string",
+                    "example": "9f2c…64 hex characters"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "example": {
+                  "access_token": "<jwt>",
+                  "expires_in": 900,
+                  "refresh_token": "<64 hex characters>",
+                  "refresh_expires_in": 2592000,
+                  "ResponseCode": "200",
+                  "Result": "true",
+                  "ResponseMsg": "Token refreshed successfully."
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The refresh token cannot be used. Error codes: AUTH_REFRESH_INVALID, AUTH_REFRESH_REUSED, AUTH_REFRESH_EXPIRED, AUTH_ACCOUNT_INACTIVE. Send the user to log in again.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "ResponseCode": "401",
+                  "Result": "false",
+                  "ResponseMsg": "Refresh token has expired. Please log in again.",
+                  "error_code": "AUTH_REFRESH_EXPIRED"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Method not allowed"
+          }
+        }
+      }
+    },
+    "/auth/logout.php": {
+      "post": {
+        "summary": "Log out",
+        "description": "Sign out the current device by revoking its access and refresh tokens. Send the access token as a Bearer header, the refresh token in the body, or both (an expired access token is accepted). Set all_devices to true to sign out every device. Succeeds even if the tokens were already revoked.",
+        "tags": [
+          "Auth"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "refresh_token": {
+                    "type": "string",
+                    "example": "<64 hex characters>"
+                  },
+                  "all_devices": {
+                    "type": "boolean",
+                    "example": false
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "example": {
+                  "ResponseCode": "200",
+                  "Result": "true",
+                  "ResponseMsg": "Logged out successfully."
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token was sent (AUTH_MISSING), or all_devices was requested with tokens that are no longer valid (AUTH_TOKEN_REVOKED).",
+            "content": {
+              "application/json": {
+                "example": {
+                  "ResponseCode": "401",
+                  "Result": "false",
+                  "ResponseMsg": "Provide a Bearer token or a refresh token.",
+                  "error_code": "AUTH_MISSING"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The access and refresh tokens belong to different users (AUTH_UID_MISMATCH).",
+            "content": {
+              "application/json": {
+                "example": {
+                  "ResponseCode": "403",
+                  "Result": "false",
+                  "ResponseMsg": "The tokens belong to different users.",
+                  "error_code": "AUTH_UID_MISMATCH"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Method not allowed"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
     }
   }
 }

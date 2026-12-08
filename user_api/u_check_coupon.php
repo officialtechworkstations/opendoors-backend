@@ -3,8 +3,8 @@ require dirname( dirname(__FILE__) ).'/include/reconfig.php';
 header('Content-type: text/json');
 $data = json_decode(file_get_contents('php://input'), true);
 $uid  = $data['uid'];
-$cid  = $data['cid'];
-if($uid == '' or $cid == '')
+$cid  = (int) ($data['cid'] ?? 0);
+if($uid == '' or $cid <= 0)
 {
 	$returnArr = array("ResponseCode"=>"401","Result"=>"false","ResponseMsg"=>"Something Went Wrong!");
 }

@@ -1,16 +1,22 @@
 <?php 
 require dirname(dirname(__FILE__)) . '/include/reconfig.php';
 require dirname(dirname(__FILE__)) . '/include/estate.php';
+require_once dirname(dirname(__FILE__)) . '/include/auth.php';
 header('Content-type: text/json');
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    errorResponse('Method Not Allowed. Expected POST.', 405);
+}
 $data = json_decode(file_get_contents('php://input'), true);
-if($data['uid'] == '' or $data['prop_id'] == '')
+$data = is_array($data) ? $data : [];
+$auth_uid = requireAuth($data['uid'] ?? null);
+if((int) ($data['prop_id'] ?? 0) <= 0)
 {
  $returnArr = array("ResponseCode"=>"401","Result"=>"false","ResponseMsg"=>"Something Went Wrong!");    
 }
 else
 {
-	$prop_id = $rstate->real_escape_string($data['prop_id']);
- $uid =  $rstate->real_escape_string($data['uid']);
+	$prop_id = (int) $data['prop_id'];
+ $uid = $auth_uid;
 	$check_record = $rstate->query("select * from tbl_property where id=" . $prop_id . " and add_user_id=".$uid."")->num_rows;
 	if($check_record !=0)
 {

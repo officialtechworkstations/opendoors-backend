@@ -4,10 +4,14 @@ header('Content-type: text/json');
 $data = json_decode(file_get_contents('php://input'), true);
 $pol = array();
 $c = array();
-$pro_id  = $data['pro_id'];
-$check_in = $data['check_in'];
-$check_out = $data['check_out'];
-if($pro_id == '' or $check_in == '' or $check_out == '')
+$pro_id  = (int) ($data['pro_id'] ?? 0);
+$check_in = (string) ($data['check_in'] ?? '');
+$check_out = (string) ($data['check_out'] ?? '');
+$validDate = function ($value) {
+	$date = DateTime::createFromFormat('Y-m-d', $value);
+	return $date && $date->format('Y-m-d') === $value;
+};
+if($pro_id <= 0 or ! $validDate($check_in) or ! $validDate($check_out))
 {
 	$returnArr = array("ResponseCode"=>"401","Result"=>"false","ResponseMsg"=>"Something Went Wrong!");
 }

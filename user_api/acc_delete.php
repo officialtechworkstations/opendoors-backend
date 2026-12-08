@@ -26,9 +26,7 @@ try {
     $stmt->bind_param('i', $uid);
     $stmt->execute();
 
-    $stmt = $rstate->prepare('DELETE FROM tbl_auth_tokens WHERE uid=?');
-    $stmt->bind_param('i', $uid);
-    $stmt->execute();
+    revokeAllUserTokens($uid);
 
     $rstate->commit();
     $returnArr = ["ResponseCode" => "200", "Result" => "true", "ResponseMsg" => "Account Delete Successfully!!"];

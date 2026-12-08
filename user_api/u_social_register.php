@@ -82,9 +82,11 @@ if ($existing) {
     $c = $rstate->query("SELECT * FROM tbl_user WHERE id=" . (int) $existing['id'])->fetch_assoc();
     $tokenData = issueToken((int)$existing['id']);
     echo json_encode([
-        "UserLogin"    => $c,
+        "UserLogin"    => publicUserData($c),
         "access_token" => $tokenData['token'],
         "expires_in"   => $tokenData['expires_in'],
+        "refresh_token" => $tokenData['refresh_token'],
+        "refresh_expires_in" => $tokenData['refresh_expires_in'],
         "currency"     => $set['currency'],
         "ResponseCode" => "200",
         "Result"       => "true",
@@ -200,9 +202,11 @@ if ($accept_newsletter == 1) {
 $tokenData = issueToken((int)$uid);
 
 echo json_encode([
-    "UserLogin"    => $c,
+    "UserLogin"    => publicUserData($c),
     "access_token" => $tokenData['token'],
     "expires_in"   => $tokenData['expires_in'],
+    "refresh_token" => $tokenData['refresh_token'],
+    "refresh_expires_in" => $tokenData['refresh_expires_in'],
     "currency"     => $set['currency'],
     "ResponseCode" => "200",
     "Result"       => "true",

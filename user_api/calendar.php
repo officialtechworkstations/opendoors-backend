@@ -18,8 +18,8 @@ function getDatesFromRange($start, $end) {
 }
 
 $uid = $data['uid'];
-$property_id = $data['property_id'];
-if ($uid == '' || $property_id == '') {
+$property_id = (int) ($data['property_id'] ?? 0);
+if ($uid == '' || $property_id <= 0) {
     $returnArr = array(
         "ResponseCode" => "401",
         "Result" => "false",

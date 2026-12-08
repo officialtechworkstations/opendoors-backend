@@ -1,22 +1,30 @@
 <?php
 require dirname(dirname(__FILE__)) . '/include/reconfig.php';
 require dirname(dirname(__FILE__)) . '/include/estate.php';
+require_once dirname(dirname(__FILE__)) . '/include/auth.php';
 header('Content-type: text/json');
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    errorResponse('Method Not Allowed. Expected POST.', 405);
+}
 $data = json_decode(file_get_contents('php://input'), true);
+$data = is_array($data) ? $data : [];
+$num = function ($key) use ($data) {
+    return (isset($data[$key]) && is_numeric($data[$key])) ? (int) $data[$key] : null;
+};
      
-	 $status = $data["status"];
-        $prop_id = $rstate->real_escape_string($data["prop_id"]);
-		$cat_id = $rstate->real_escape_string($data["cat_id"]);
-		$user_id = $data['uid'];
+	 $user_id = requireAuth($data['uid'] ?? null);
+	 $status = $num("status");
+        $prop_id = (int) $num("prop_id");
+		$cat_id = (int) $num("cat_id");
 		
-if ($user_id == '' or $status == '' or $prop_id == '' or $cat_id == '') {
+if ($status === null or $prop_id <= 0 or $cat_id <= 0) {
     $returnArr = array(
         "ResponseCode" => "401",
         "Result" => "false",
         "ResponseMsg" => "Something Went Wrong!"
     );
 } else {
-	$check_owner = $rstate->query("select * from tbl_property where id=" .$prop_id . " and add_user_id=".$user_id."")->num_rows;
+	$check_owner = $rstate->query("select p.id from tbl_property p inner join tbl_gal_cat g on g.pid=p.id and g.id=" . $cat_id . " and g.add_user_id=" . $user_id . " where p.id=" .$prop_id . " and p.add_user_id=".$user_id."")->num_rows;
 if($check_owner !=0)
 {
 	$img = $data['img'];

@@ -1,6 +1,7 @@
 <?php
 require dirname(dirname(__FILE__)) . '/include/reconfig.php';
 require dirname(dirname(__FILE__)) . '/include/estate.php';
+require_once dirname(dirname(__FILE__)) . '/include/auth.php';
 
 header('Content-Type: application/json');
 
@@ -21,9 +22,10 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 }
 
 // ===== VALIDATE REQUIRED FIELDS =====
+$uid = requireAuth($_POST['uid'] ?? null);
+
 if (
     !isset($_POST['document_id']) ||
-    !isset($_POST['uid']) ||
     !isset($_FILES['file'])
 ) {
     http_response_code(422);
@@ -31,8 +33,7 @@ if (
     exit;
 }
 
-$document_id = $_POST['document_id'];
-$uid = $_POST['uid'];
+$document_id = (int) $_POST['document_id'];
 $files = $_FILES['file'];
 
 // Get the document to be uploaded
@@ -109,7 +110,7 @@ for ($i = 0; $i < $fileCount; $i++) {
     }
 
     // ===== SAFE FILE NAME =====
-    $extension = pathinfo($name, PATHINFO_EXTENSION);
+    $extension = ['application/pdf' => 'pdf', 'image/jpeg' => 'jpg', 'image/png' => 'png'][$mimeType];
     $newName = sprintf(
         '%s_%s_%s.%s',
         $document_id,

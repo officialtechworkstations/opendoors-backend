@@ -1,6 +1,7 @@
 <?php
 require dirname(dirname(__FILE__)) . '/include/reconfig.php';
 require_once __DIR__ . '/registration_otp.php';
+require_once dirname(dirname(__FILE__)) . '/include/auth.php';
 header('Content-type: text/json');
 
 if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
@@ -44,9 +45,7 @@ if ($ccode === '' || $mobile === '' || $password === '' || $challengeId === '' |
             $changed = $stmt->execute();
 
             if ($changed) {
-                $revoke = $rstate->prepare('DELETE FROM tbl_auth_tokens WHERE uid=?');
-                $revoke->bind_param('i', $uid);
-                $revoke->execute();
+                revokeAllUserTokens($uid);
             }
 
             $returnArr = $changed

@@ -1,15 +1,23 @@
 <?php
 require dirname(dirname(__FILE__)) . '/include/reconfig.php';
 require dirname(dirname(__FILE__)) . '/include/estate.php';
+require_once dirname(dirname(__FILE__)) . '/include/auth.php';
 header('Content-type: text/json');
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    errorResponse('Method Not Allowed. Expected POST.', 405);
+}
 $data = json_decode(file_get_contents('php://input'), true);
+$data = is_array($data) ? $data : [];
+$num = function ($key) use ($data) {
+    return (isset($data[$key]) && is_numeric($data[$key])) ? (int) $data[$key] : null;
+};
      
-	 $status = $data["status"];
-        $prop_id = $rstate->real_escape_string($data["prop_id"]);
-		$user_id = $data['uid'];
-		$title = $rstate->real_escape_string($data["title"]);
-		$record_id = $data['record_id'];
-if ($user_id == '' or $status == '' or $prop_id == '' or $record_id == '' or $title == '') {
+	 $user_id = requireAuth($data['uid'] ?? null);
+	 $status = $num("status");
+        $prop_id = (int) $num("prop_id");
+		$title = trim(strip_tags((string) ($data["title"] ?? '')));
+		$record_id = (int) $num('record_id');
+if ($status === null or $prop_id <= 0 or $record_id <= 0 or $title == '') {
     $returnArr = array(
         "ResponseCode" => "401",
         "Result" => "false",
@@ -24,11 +32,9 @@ if($check_owner !=0)
 {
 	
 		
- $table="tbl_gal_cat";
-  $field = array('pid'=>$prop_id,'status'=>$status,'title'=>$title);
-  $where = "where id=".$record_id."";
-$h = new Estate();
-	  $check = $h->restateupdateData_Api($field,$table,$where);
+	$stmt = $rstate->prepare("UPDATE tbl_gal_cat SET pid=?, status=?, title=? WHERE id=? AND add_user_id=?");
+	$stmt->bind_param("iisii", $prop_id, $status, $title, $record_id, $user_id);
+	$stmt->execute();
 	  
 			$returnArr    = array(
                 "ResponseCode" => "200",

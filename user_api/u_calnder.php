@@ -4,8 +4,8 @@ header('Content-type: text/json');
 $data = json_decode(file_get_contents('php://input'), true);
 $pol = array();
 $c = array();
-$pro_id  = $data['pro_id'];
-if($pro_id == '' )
+$pro_id  = (int) ($data['pro_id'] ?? 0);
+if($pro_id <= 0)
 {
 	$returnArr = array("ResponseCode"=>"401","Result"=>"false","ResponseMsg"=>"Something Went Wrong!");
 }

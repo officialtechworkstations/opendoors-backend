@@ -2,6 +2,7 @@
 require dirname(dirname(__FILE__)) . '/include/reconfig.php';
 require dirname(dirname(__FILE__)) . '/include/estate.php';
 require_once dirname(dirname(__FILE__)) . '/include/subscriptions.php';
+require_once dirname(dirname(__FILE__)) . '/include/auth.php';
 header('Content-type: text/json');
 $data = json_decode(file_get_contents('php://input'), true);
 
@@ -13,7 +14,7 @@ if ($data['uid'] == '' or $data['country_id'] == '') {
     ];
 } else {
 
-    $uid = (int) $data['uid'];
+    $uid = optionalAuth($data['uid']);
     expireLapsedSubscription($rstate, $uid);
     $country_id = $data['country_id'];
     $f          = [];

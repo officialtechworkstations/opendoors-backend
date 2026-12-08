@@ -1,12 +1,14 @@
 <?php 
 require dirname( dirname(__FILE__) ).'/include/reconfig.php';
+require_once dirname(dirname(__FILE__)) . '/include/auth.php';
 header('Content-type: text/json');
 $data = json_decode(file_get_contents('php://input'), true);
+$data = is_array($data) ? $data : [];
+$uid = requireAuth($data['uid'] ?? null);
 $pol = array();
 $c = array();
-$uid  = $data['uid'];
-$status = $data['status'];
-if($uid == '' or $status == '')
+$status = $data['status'] ?? '';
+if($status == '')
 {
 	$returnArr = array("ResponseCode"=>"401","Result"=>"false","ResponseMsg"=>"Something Went Wrong!");
 }
@@ -33,10 +35,10 @@ $fp['prop_price'] = $row['prop_price'];
 $fp['p_method_id'] = $row['p_method_id'];
 		$fp['total_day'] = $row['total_day'];
 		
-		$checkrate = $rstate->query("SELECT *  FROM tbl_book where prop_id=".$row['prop_id']." and book_status='Completed' and total_rate !=0")->num_rows;
+		$checkrate = $rstate->query("SELECT *  FROM tbl_book where prop_id=".(int) $row['prop_id']." and book_status='Completed' and total_rate !=0")->num_rows;
 		if($checkrate !=0)
 		{
-			$rdata_rest = $rstate->query("SELECT sum(total_rate)/count(*) as rate_rest FROM tbl_book where prop_id=".$row['prop_id']." and book_status='Completed' and total_rate !=0")->fetch_assoc();
+			$rdata_rest = $rstate->query("SELECT sum(total_rate)/count(*) as rate_rest FROM tbl_book where prop_id=".(int) $row['prop_id']." and book_status='Completed' and total_rate !=0")->fetch_assoc();
 			$fp['total_rate'] = number_format((float)$rdata_rest['rate_rest'], 0, '.', '');
 		}
 		else 

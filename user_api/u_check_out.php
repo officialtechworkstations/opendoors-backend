@@ -1,16 +1,22 @@
 <?php 
 require dirname(dirname(__FILE__)) . '/include/reconfig.php';
 require dirname(dirname(__FILE__)) . '/include/estate.php';
+require_once dirname(dirname(__FILE__)) . '/include/auth.php';
 header('Content-type: text/json');
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    errorResponse('Method Not Allowed. Expected POST.', 405);
+}
 $data = json_decode(file_get_contents('php://input'), true);
-if($data['uid'] == '' or $data['book_id'] == '')
+$data = is_array($data) ? $data : [];
+$auth_uid = requireAuth($data['uid'] ?? null);
+if((int) ($data['book_id'] ?? 0) <= 0)
 {
  $returnArr = array("ResponseCode"=>"401","Result"=>"false","ResponseMsg"=>"Something Went Wrong!");    
 }
 else
 {
-	 $book_id = $rstate->real_escape_string($data['book_id']);
- $uid =  $rstate->real_escape_string($data['uid']);
+	 $book_id = (int) $data['book_id'];
+ $uid = $auth_uid;
 $timestamp    = date("Y-m-d H:i:s");
 $check_status = $rstate->query("select * from tbl_book where add_user_id=".$uid." and id=".$book_id." and book_status='Check_in'")->num_rows;
 if($check_status != 0)
@@ -23,7 +29,7 @@ $h = new Estate();
 	  $returnArr = array("ResponseCode"=>"200","Result"=>"true","ResponseMsg"=>"Property Check Out Successfully!");
 	  
 	  $bdata = $rstate->query("select uid from tbl_book where id=".$book_id."")->fetch_assoc();
-			$udata = $rstate->query("select name from tbl_user where id=".$bdata['uid']."")->fetch_assoc();
+			$udata = $rstate->query("select name from tbl_user where id=".(int) $bdata['uid']."")->fetch_assoc();
 $name = $udata['name'];
 $uid = $bdata['uid'];
 	   
@@ -59,7 +65,6 @@ curl_setopt($ch, CURLOPT_POSTFIELDS, $fields);
 curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, FALSE);
  
 $response = curl_exec($ch);
-curl_close($ch);
 
 $timestamp = date("Y-m-d H:i:s");
 

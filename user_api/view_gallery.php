@@ -3,7 +3,7 @@ require dirname(dirname(__FILE__)) . '/include/reconfig.php';
 require dirname(dirname(__FILE__)) . '/include/estate.php';
 header('Content-type: text/json');
 $data = json_decode(file_get_contents('php://input'), true);
-if ($data['prop_id'] == '') {
+if ((int) ($data['prop_id'] ?? 0) <= 0) {
     $returnArr = array(
         "ResponseCode" => "401",
         "Result" => "false",
@@ -11,7 +11,7 @@ if ($data['prop_id'] == '') {
     );
 } else {
 	
-	$prop_id = $data['prop_id'];
+	$prop_id = (int) $data['prop_id'];
 	
 		$wow = array();
 		$cat = array();

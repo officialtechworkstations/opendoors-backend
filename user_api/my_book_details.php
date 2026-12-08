@@ -1,15 +1,14 @@
 <?php 
 require dirname( dirname(__FILE__) ).'/include/reconfig.php';
+require_once dirname(dirname(__FILE__)) . '/include/auth.php';
 header('Content-type: text/json');
 $data = json_decode(file_get_contents('php://input'), true);
-ini_set('display_errors', 1);
-ini_set('display_startup_errors', 1);
-error_reporting(E_ALL);
+$data = is_array($data) ? $data : [];
+$uid = requireAuth($data['uid'] ?? null);
 $pol = array();
 $c = array();
-$book_id  = $data['book_id'];
-$uid  = $data['uid'];
-if($book_id == '' or $uid == '')
+$book_id  = (int) ($data['book_id'] ?? 0);
+if($book_id <= 0)
 {
 	$returnArr = array("ResponseCode"=>"401","Result"=>"false","ResponseMsg"=>"Something Went Wrong!");
 }
@@ -21,6 +20,11 @@ $v = array();
 $vr=array();
 $po = array();
 $sel = $rstate->query("select * from tbl_book where id=".$book_id." and add_user_id=".$uid."")->fetch_assoc();
+if (! $sel) {
+	http_response_code(404);
+	echo json_encode(array("ResponseCode"=>"404","Result"=>"false","ResponseMsg"=>"Booking not found!"));
+	exit;
+}
 
 		$fp['book_id'] = $book_id;
 		$fp['prop_id'] = $sel['prop_id'];
@@ -28,7 +32,7 @@ $sel = $rstate->query("select * from tbl_book where id=".$book_id." and add_user
 		$fp['book_date'] = $sel['book_date'];
 		$fp['check_in'] = $sel['check_in'];
 		$fp['check_out'] = $sel['check_out'];
-		$prop = $rstate->query("select title from tbl_payment_list where id=".$sel['p_method_id']."")->fetch_assoc();
+		$prop = $rstate->query("select title from tbl_payment_list where id=".(int) $sel['p_method_id']."")->fetch_assoc();
 		$fp['payment_title'] = $prop['title'];
 		$fp['subtotal'] = $sel['subtotal'];
 		$fp['total'] = $sel['total'];

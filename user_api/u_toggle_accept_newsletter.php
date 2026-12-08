@@ -1,10 +1,16 @@
 <?php
 require dirname(dirname(__FILE__)) . '/include/reconfig.php';
+require_once dirname(dirname(__FILE__)) . '/include/auth.php';
 header('Content-type: application/json');
 
-$data = json_decode(file_get_contents('php://input'), true);
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    errorResponse('Method Not Allowed. Expected POST.', 405);
+}
 
-$uid = isset($data['uid']) ? (int) $data['uid'] : 0;
+$data = json_decode(file_get_contents('php://input'), true);
+$data = is_array($data) ? $data : [];
+
+$uid = requireAuth($data['uid'] ?? null);
 
 if ($uid <= 0) {
     $returnArr = [

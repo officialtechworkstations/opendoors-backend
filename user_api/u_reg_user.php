@@ -129,9 +129,11 @@ if (! is_array($data) || trim((string) ($data['name'] ?? '')) === '' || trim((st
                 $tokenData = issueToken((int)$c['id']);
                 
                 $returnArr = array(
-                    "UserLogin" => $c,
+                    "UserLogin" => publicUserData($c),
                     "access_token" => $tokenData['token'],
                     "expires_in" => $tokenData['expires_in'],
+                    "refresh_token" => $tokenData['refresh_token'],
+                    "refresh_expires_in" => $tokenData['refresh_expires_in'],
                     "ResponseCode" => "200",
                     "Result" => "true",
                     "ResponseMsg" => "Sign Up Done Successfully!"
@@ -182,9 +184,11 @@ if (! is_array($data) || trim((string) ($data['name'] ?? '')) === '' || trim((st
             $tokenData = issueToken((int)$c['id']);
             
             $returnArr    = array(
-                "UserLogin" => $c,
+                "UserLogin" => publicUserData($c),
                 "access_token" => $tokenData['token'],
                 "expires_in" => $tokenData['expires_in'],
+                "refresh_token" => $tokenData['refresh_token'],
+                "refresh_expires_in" => $tokenData['refresh_expires_in'],
                 "ResponseCode" => "200",
                 "Result" => "true",
                 "ResponseMsg" => "Sign Up Done Successfully!"

@@ -67,9 +67,11 @@ if ($identifier === '' || $password === '' || ($ccode === '' && strpos($identifi
         $tokenData = issueToken((int)$c['id']);
 
         $returnArr = [
-            "UserLogin"    => $c,
+            "UserLogin"    => publicUserData($c),
             "access_token" => $tokenData['token'],
             "expires_in"   => $tokenData['expires_in'],
+            "refresh_token" => $tokenData['refresh_token'],
+            "refresh_expires_in" => $tokenData['refresh_expires_in'],
             "currency"     => $set['currency'],
             "ResponseCode" => "200",
             "Result"       => "true",
