@@ -1,13 +1,15 @@
 <?php 
 require dirname( dirname(__FILE__) ).'/include/reconfig.php';
+require_once dirname(dirname(__FILE__)) . '/include/auth.php';
 header('Content-type: text/json');
 $data = json_decode(file_get_contents('php://input'), true);
+$data = is_array($data) ? $data : [];
+$uid = requireAuth($data['uid'] ?? null);
 $pol = array();
 $c = array();
-$uid  = $data['uid'];
-$property_type = $data['property_type'];
-$country_id = $data['country_id'];
-if($uid == '' or $property_type == '' or $country_id == '')
+$property_type = (isset($data['property_type']) && is_numeric($data['property_type'])) ? (int) $data['property_type'] : null;
+$country_id = (int) ($data['country_id'] ?? 0);
+if($property_type === null or $country_id <= 0)
 {
 	$returnArr = array("ResponseCode"=>"401","Result"=>"false","ResponseMsg"=>"Something Went Wrong!");
 }
@@ -25,7 +27,7 @@ else
 }
 while($row = $sel->fetch_assoc())
 	{
-		$props = $rstate->query("select * from tbl_property where id=".$row['property_id']." and country_id=".$country_id." and status=1 and deleted_at IS NULL")->fetch_assoc();
+		$props = $rstate->query("select * from tbl_property where id=".(int) $row['property_id']." and country_id=".$country_id." and status=1 and deleted_at IS NULL")->fetch_assoc();
 		if(!empty($props['id']))
 		{
 		$fp['id'] = $props['id'];

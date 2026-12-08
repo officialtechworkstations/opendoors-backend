@@ -1,6 +1,7 @@
 <?php
 require dirname(dirname(__FILE__)) . '/include/reconfig.php';
 require dirname(dirname(__FILE__)) . '/include/estate.php';
+require_once dirname(dirname(__FILE__)) . '/include/auth.php';
 
 header('Content-Type: application/json');
 
@@ -20,8 +21,8 @@ if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
     exit;
 }
 
-$uid = $_GET['uid'];
-$user_type = $_GET['user_type'];
+$uid = requireAuth($_GET['uid'] ?? null);
+$user_type = $rstate->real_escape_string((string) ($_GET['user_type'] ?? ''));
 
 if (!$uid) {
     http_response_code(422);
@@ -54,7 +55,7 @@ if ($documents->num_rows) {
             'files' => [],
         ];
         // Get the document for this user here
-        $user_doc = $rstate->query("SELECT * FROM `tbl_user_documents` WHERE `user_id` = '{$uid}' AND document_id = '{$row['id']}' AND `deleted_at` IS NULL");
+        $user_doc = $rstate->query("SELECT * FROM `tbl_user_documents` WHERE `user_id` = '{$uid}' AND document_id = '" . (int) $row['id'] . "' AND `deleted_at` IS NULL");
 
         if ($user_doc->num_rows) {
             $doc = $user_doc->fetch_assoc();

@@ -1,8 +1,11 @@
 <?php 
 require dirname( dirname(__FILE__) ).'/include/reconfig.php';
+require_once dirname(dirname(__FILE__)) . '/include/auth.php';
 header('Content-type: text/json');
 $data = json_decode(file_get_contents('php://input'), true);
-if($data['uid'] == '')
+$data = is_array($data) ? $data : [];
+$auth_uid = requireAuth($data['uid'] ?? null);
+if($auth_uid <= 0)
 {
     
     $returnArr = array("ResponseCode"=>"401","Result"=>"false","ResponseMsg"=>"Something Went Wrong!");
@@ -10,7 +13,7 @@ if($data['uid'] == '')
 else
 {
     
-$uid =  strip_tags(mysqli_real_escape_string($rstate,$data['uid']));
+$uid = $auth_uid;
 $checkimei = mysqli_num_rows(mysqli_query($rstate,"select * from tbl_user where  `id`=".$uid.""));
 
 if($checkimei != 0)

@@ -1,49 +1,80 @@
 <?php
 require dirname(dirname(__FILE__)) . '/include/reconfig.php';
-require dirname(dirname(__FILE__)) . '/include/estate.php';
+require_once dirname(dirname(__FILE__)) . '/include/auth.php';
 header('Content-type: text/json');
-ini_set('display_errors', 1);
-ini_set('display_startup_errors', 1);
-error_reporting(E_ALL);
+
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+	errorResponse('Method Not Allowed. Expected POST.', 405);
+}
+
 $data = json_decode(file_get_contents('php://input'), true);
-if ($data['owner_id'] == '' or $data['amt'] == '' or $data['r_type'] == '') {
+$data = is_array($data) ? $data : [];
+$owner_id = requireAuth();
+
+if (isset($data['owner_id']) && (int) $data['owner_id'] > 0 && (int) $data['owner_id'] !== $owner_id) {
+	errorResponse('The owner_id does not match the signed-in user.', 403, 'AUTH_UID_MISMATCH');
+}
+
+$field = function ($key) use ($data) {
+	return trim(strip_tags((string) ($data[$key] ?? '')));
+};
+
+$amt = $data['amt'] ?? '';
+$r_type = $field('r_type');
+
+if ($amt === '' || $r_type === '') {
 	$returnArr = array("ResponseCode" => "401", "Result" => "false", "ResponseMsg" => "Something Went Wrong!");
+} elseif (! in_array($r_type, ['UPI', 'BANK Transfer', 'Paypal'], true)) {
+	$returnArr = array("ResponseCode" => "401", "Result" => "false", "ResponseMsg" => "Select a valid withdrawal method!");
+} elseif (! is_numeric($amt) || (float) $amt <= 0 || floor((float) $amt) != (float) $amt) {
+	$returnArr = array("ResponseCode" => "401", "Result" => "false", "ResponseMsg" => "Enter a valid withdrawal amount in whole naira!");
 } else {
-	$owner_id = $data['owner_id'];
-	$amt = $data['amt'];
-	$r_type = $data['r_type'];
-	$acc_number = $data['acc_number'];
-	$bank_name = $data['bank_name'];
-	$bank_code = isset($data['bank_code']) ? $rstate->real_escape_string($data['bank_code']) : '';
-	$acc_name = $data['acc_name'];
-	// $ifsc_code = $data['ifsc_code'];
-	$upi_id = $data['upi_id'];
-	$paypal_id = $data['paypal_id'];
+	$amount = (int) $amt;
+	$acc_number = $field('acc_number');
+	$bank_name = $field('bank_name');
+	$bank_code = $field('bank_code');
+	$acc_name = $field('acc_name');
+	$upi_id = $field('upi_id');
+	$paypal_id = $field('paypal_id');
 
-	$sales  = $rstate->query("select sum(total) as full_total from tbl_book where book_status='Completed'  and  add_user_id=" . $owner_id . "  and p_method_id!=2")->fetch_assoc();
-	$payout =   $rstate->query("select sum(amt) as full_payout from payout_setting where owner_id=" . $owner_id . "")->fetch_assoc();
-	$bs = 0;
+	$rstate->begin_transaction();
+	try {
+		$stmt = $rstate->prepare('SELECT id FROM tbl_user WHERE id=? FOR UPDATE');
+		$stmt->bind_param('i', $owner_id);
+		$stmt->execute();
+		$stmt->get_result();
 
+		$stmt = $rstate->prepare("SELECT COALESCE(SUM(total), 0) AS full_total FROM tbl_book WHERE book_status='Completed' AND add_user_id=? AND p_method_id!=2");
+		$stmt->bind_param('i', $owner_id);
+		$stmt->execute();
+		$sales = (float) $stmt->get_result()->fetch_assoc()['full_total'];
 
-	if ($sales['full_total'] == '') {
-	} else {
-		$bs = number_format((float)($sales['full_total']) - $payout['full_payout'], 2, '.', '');
-	}
+		$stmt = $rstate->prepare('SELECT COALESCE(SUM(amt), 0) AS full_payout FROM payout_setting WHERE owner_id=?');
+		$stmt->bind_param('i', $owner_id);
+		$stmt->execute();
+		$payout = (float) $stmt->get_result()->fetch_assoc()['full_payout'];
 
+		$bs = round($sales - $payout, 2);
 
-	if (floatval($amt) > floatval($set['wlimit'])) {
-		$returnArr = array("ResponseCode" => "401", "Result" => "false", "ResponseMsg" => "You can't Withdraw Above Your Withdraw Limit!");
-	} else if (floatval($amt) > floatval($bs)) {
-		$returnArr = array("ResponseCode" => "401", "Result" => "false", "ResponseMsg" => "You can't Withdraw Above Your Earning!");
-	} else {
-		$timestamp = date("Y-m-d H:i:s");
-		$table = "payout_setting";
-		$field_values = array("owner_id", "amt", "status", "r_date", "r_type", "acc_number", "bank_name", "bank_code", "acc_name", "upi_id", "paypal_id");
-		$data_values = array("$owner_id", "$amt", "pending", "$timestamp", "$r_type", "$acc_number", "$bank_name", "$bank_code", "$acc_name", "$upi_id", "$paypal_id");
+		if ($amount > floatval($set['wlimit'])) {
+			$returnArr = array("ResponseCode" => "401", "Result" => "false", "ResponseMsg" => "You can't Withdraw Above Your Withdraw Limit!");
+		} elseif ($amount > $bs) {
+			$returnArr = array("ResponseCode" => "401", "Result" => "false", "ResponseMsg" => "You can't Withdraw Above Your Earning!");
+		} else {
+			$timestamp = date("Y-m-d H:i:s");
+			$status = 'pending';
+			$stmt = $rstate->prepare('INSERT INTO payout_setting (owner_id, amt, status, r_date, r_type, acc_number, bank_name, bank_code, acc_name, upi_id, paypal_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
+			$stmt->bind_param('iisssssssss', $owner_id, $amount, $status, $timestamp, $r_type, $acc_number, $bank_name, $bank_code, $acc_name, $upi_id, $paypal_id);
+			$stmt->execute();
+			$returnArr = array("ResponseCode" => "200", "Result" => "true", "ResponseMsg" => "Payout Request Submit Successfully!!");
+		}
 
-		$h = new Estate();
-		$check = $h->restateinsertdata_Api($field_values, $data_values, $table);
-		$returnArr = array("ResponseCode" => "200", "Result" => "true", "ResponseMsg" => "Payout Request Submit Successfully!!");
+		$rstate->commit();
+	} catch (Throwable $e) {
+		$rstate->rollback();
+		error_log('request_withdraw failed for user ' . $owner_id . ': ' . $e->getMessage());
+		http_response_code(500);
+		$returnArr = array("ResponseCode" => "500", "Result" => "false", "ResponseMsg" => "Payout request could not be submitted. Please try again.");
 	}
 }
 echo json_encode($returnArr);

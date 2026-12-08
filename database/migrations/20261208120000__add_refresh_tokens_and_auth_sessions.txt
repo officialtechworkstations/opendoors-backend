@@ -1,0 +1,19 @@
+CREATE TABLE IF NOT EXISTS `tbl_refresh_tokens` (
+    `id` INT NOT NULL AUTO_INCREMENT,
+    `uid` INT NOT NULL,
+    `session_id` CHAR(32) NOT NULL,
+    `token_hash` CHAR(64) NOT NULL,
+    `expires_at` DATETIME NOT NULL,
+    `created_at` DATETIME NOT NULL,
+    `used_at` DATETIME NULL,
+    `revoked_at` DATETIME NULL,
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `tbl_refresh_tokens_token_hash` (`token_hash`),
+    KEY `tbl_refresh_tokens_uid` (`uid`),
+    KEY `tbl_refresh_tokens_session_id` (`session_id`),
+    KEY `tbl_refresh_tokens_expires_at` (`expires_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+ALTER TABLE `tbl_auth_tokens`
+    ADD COLUMN `session_id` CHAR(32) NULL AFTER `uid`,
+    ADD KEY `tbl_auth_tokens_session_id` (`session_id`);

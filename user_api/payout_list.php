@@ -1,9 +1,11 @@
 <?php
 require dirname(dirname(__FILE__)) . '/include/reconfig.php';
+require_once dirname(dirname(__FILE__)) . '/include/auth.php';
 $data = json_decode(file_get_contents('php://input'), true);
-$owner_id = $data['owner_id'];
+$data = is_array($data) ? $data : [];
 header('Content-type: text/json');
-if ($owner_id == '') {
+$owner_id = requireAuth($data['owner_id'] ?? null);
+if ($owner_id <= 0) {
 	$returnArr = array("ResponseCode" => "401", "Result" => "false", "ResponseMsg" => "Something Went wrong  try again !");
 } else {
 	$count = $rstate->query("select * from  payout_setting where owner_id=" . $owner_id . "")->num_rows;

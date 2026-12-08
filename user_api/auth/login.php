@@ -73,5 +73,7 @@ $issued = issueToken($uid);
 successResponse('Login successful.', [
     'token'      => $issued['token'],
     'expires_in' => $issued['expires_in'],
+    'refresh_token' => $issued['refresh_token'],
+    'refresh_expires_in' => $issued['refresh_expires_in'],
     'uid'        => $uid,
 ]);

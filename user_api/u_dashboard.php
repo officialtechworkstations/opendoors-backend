@@ -1,16 +1,20 @@
 <?php
 require dirname(dirname(__FILE__)) . '/include/reconfig.php';
 require dirname(dirname(__FILE__)) . '/include/estate.php';
+require_once dirname(dirname(__FILE__)) . '/include/subscriptions.php';
+require_once dirname(dirname(__FILE__)) . '/include/auth.php';
 header('Content-type: text/json');
 $data = json_decode(file_get_contents('php://input'), true);
-$uid = $data['uid'];
-if ($uid == '') {
+$data = is_array($data) ? $data : [];
+$uid = requireAuth($data['uid'] ?? null);
+if ($uid <= 0) {
 	$returnArr = array(
 		"ResponseCode" => "401",
 		"Result" => "false",
 		"ResponseMsg" => "Something Went Wrong!"
 	);
 } else {
+	expireLapsedSubscription($rstate, $uid);
 
 	$total_property = $rstate->query("select * from tbl_property where add_user_id=" . $uid . " and deleted_at IS NULL")->num_rows;
 	$total_extra_image = $rstate->query("select * from tbl_extra where add_user_id=" . $uid . "")->num_rows;
@@ -34,19 +38,6 @@ if ($uid == '') {
 		$udata = $rstate->query("select * from tbl_user where id=" . $uid . "")->fetch_assoc();
 		$current_membership = $pack['title'];
 		$valid_till = $udata['end_date'];
-	}
-	$udata = $rstate->query("select * from tbl_user where id=" . $uid . "")->fetch_assoc();
-	$timestamp = date("Y-m-d");
-	if ($udata['end_date'] < $timestamp) {
-		$table = "tbl_user";
-		$field = ["start_date" => NULL, "end_date" => NULL, "pack_id" => "0", "is_subscribe" => "0"];
-		$where = "where id=" . $uid . "";
-		$h = new Estate();
-		$check = $h->restateupdateDatanull_Api($field, $table, $where);
-		$table = "plan_purchase_history";
-		$where = "where uid=" . $uid . "";
-		$h = new Estate();
-		$check = $h->restateDeleteData_Api($where, $table);
 	}
 
 	$getstatus = $rstate->query("select * from tbl_user where id=" . $uid . " and is_subscribe=1")->num_rows;

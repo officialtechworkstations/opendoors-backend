@@ -1,11 +1,13 @@
 <?php
 require dirname(dirname(__FILE__)) . '/include/reconfig.php';
+require_once dirname(dirname(__FILE__)) . '/include/auth.php';
 
 header('Content-type: text/json');
 $data = json_decode(file_get_contents('php://input'), true);
-$uid = $data['uid'];
-$prop_id = $data['prop_id'];
-if ($uid == '' or $prop_id == '') {
+$data = is_array($data) ? $data : [];
+$uid = requireAuth($data['uid'] ?? null);
+$prop_id = (int) ($data['prop_id'] ?? 0);
+if ($uid <= 0 or $prop_id <= 0) {
 	$returnArr = array(
 		"ResponseCode" => "401",
 		"Result" => "false",
@@ -18,7 +20,7 @@ if ($uid == '' or $prop_id == '') {
 	while ($row = $sel->fetch_assoc()) {
 
 		$pol['id'] = $row['id'];
-		$type = $rstate->query("select * from tbl_property where id=" . $row['pid'] . "")->fetch_assoc();
+		$type = $rstate->query("select * from tbl_property where id=" . (int) $row['pid'] . "")->fetch_assoc();
 		$pol['cat_title'] = $row['title'];
 		$pol['property_title'] = $type['title'];
 		$pol['property_id'] = $row['pid'];

@@ -1,23 +1,25 @@
 <?php 
 require dirname( dirname(__FILE__) ).'/include/reconfig.php';
+require_once dirname(dirname(__FILE__)) . '/include/auth.php';
 
 header('Content-type: text/json');
 $data = json_decode(file_get_contents('php://input'), true);
-$uid = $data['uid'];
+$data = is_array($data) ? $data : [];
+$uid = requireAuth($data['uid'] ?? null);
 $facility = isset($data['facility']) ? $data['facility'] : [];
 
 $additional_query = '';
 if (is_array($facility)) {
     foreach ($facility as $value) {
         if ($value) {
-            $additional_query .= ' AND FIND_IN_SET(' . ($value) . ', tbl_property.facility) > 0';
+            $additional_query .= ' AND FIND_IN_SET(' . (int) $value . ', tbl_property.facility) > 0';
         }
     }
 } elseif (is_string($facility) && $facility) {
-    $additional_query .= ' AND FIND_IN_SET(' . ($facility) . ', tbl_property.facility) > 0';
+    $additional_query .= ' AND FIND_IN_SET(' . (int) $facility . ', tbl_property.facility) > 0';
 }
 
-if ($uid == '') {
+if ($uid <= 0) {
     $returnArr = array(
         "ResponseCode" => "401",
         "Result" => "false",

@@ -1,16 +1,19 @@
 <?php
 require dirname(dirname(__FILE__)) . '/include/reconfig.php';
 require dirname(dirname(__FILE__)) . '/include/estate.php';
+require_once dirname(dirname(__FILE__)) . '/include/auth.php';
 header('Content-type: text/json');
 $data = json_decode(file_get_contents('php://input'), true);
-if ($data['uid'] == '') {
+$data = is_array($data) ? $data : [];
+$auth_uid = requireAuth($data['uid'] ?? null);
+if ($auth_uid <= 0) {
     $returnArr = [
         "ResponseCode" => "401",
         "Result" => "false",
         "ResponseMsg" => "User data not found",
     ];
 } else {
-    $uid = $data['uid'];
+    $uid = $auth_uid;
     $user_query = $rstate->query("SELECT * FROM `tbl_user` WHERE `id`= {$uid}");
     if ($user_query->num_rows == 0) {
         $returnArr = [

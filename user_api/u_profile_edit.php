@@ -1,40 +1,49 @@
 <?php
 require dirname(dirname(__FILE__)) . '/include/reconfig.php';
-require dirname(dirname(__FILE__)) . '/include/estate.php';
+require_once dirname(dirname(__FILE__)) . '/include/auth.php';
 header('Content-type: text/json');
+
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    errorResponse('Method Not Allowed. Expected POST.', 405);
+}
+
 $data = json_decode(file_get_contents('php://input'), true);
-if ($data['name'] == '' or $data['uid'] == '') {
+$data = is_array($data) ? $data : [];
+$changingPassword = (string) ($data['password'] ?? '') !== '';
+$uid = $changingPassword ? requireAuth() : requireAuth($data['uid'] ?? null);
+
+if ($changingPassword && isset($data['uid']) && (int) $data['uid'] > 0 && (int) $data['uid'] !== $uid) {
+    errorResponse('The uid does not match the signed-in user.', 403, 'AUTH_UID_MISMATCH');
+}
+
+$name = trim(strip_tags((string) ($data['name'] ?? '')));
+
+if ($name == '') {
     $returnArr = array("ResponseCode" => "401", "Result" => "false", "ResponseMsg" => "Something Went Wrong!");
 } else {
-    $password = '';
-    $name = strip_tags(mysqli_real_escape_string($rstate, $data['name']));
-    $lname = strip_tags(mysqli_real_escape_string($rstate, $data['lname']));
-    if ($data['password'] != '') {
-        $password = password_hash(strip_tags($data['password']), PASSWORD_BCRYPT);
-    }
+    $stmt = $rstate->prepare('SELECT id FROM tbl_user WHERE id=? LIMIT 1');
+    $stmt->bind_param('i', $uid);
+    $stmt->execute();
 
-    $uid =  strip_tags(mysqli_real_escape_string($rstate, $data['uid']));
-
-    $checkimei = $rstate->query("SELECT * FROM `tbl_user` WHERE `id`= {$uid}")->num_rows;
-
-    if ($checkimei == 0) {
+    if (! $stmt->get_result()->fetch_assoc()) {
         $returnArr = array("ResponseCode" => "401", "Result" => "false", "ResponseMsg" => "User Not Exist!!!!");
     } else {
-        $table = "tbl_user";
-        $field = array(
-            'name' => $name,
-            'lname' => $lname,
-        );
-
-        if ($password != '') {
-            $field['password'] = $password;
+        if ($changingPassword) {
+            $password = password_hash(strip_tags((string) $data['password']), PASSWORD_BCRYPT);
+            $stmt = $rstate->prepare('UPDATE tbl_user SET name=?, password=? WHERE id=?');
+            $stmt->bind_param('ssi', $name, $password, $uid);
+        } else {
+            $stmt = $rstate->prepare('UPDATE tbl_user SET name=? WHERE id=?');
+            $stmt->bind_param('si', $name, $uid);
         }
-        $where = "where id=" . $uid . "";
-        $h = new Estate();
-        $check = $h->restateupdateData_Api($field, $table, $where);
+        $stmt->execute();
 
-        $c = $rstate->query("select * from tbl_user where  `id`=" . $uid . "")->fetch_assoc();
-        $returnArr = array("UserLogin" => $c, "ResponseCode" => "200", "Result" => "true", "ResponseMsg" => "Profile Update successfully!");
+        $stmt = $rstate->prepare('SELECT * FROM tbl_user WHERE id=?');
+        $stmt->bind_param('i', $uid);
+        $stmt->execute();
+        $c = $stmt->get_result()->fetch_assoc();
+
+        $returnArr = array("UserLogin" => publicUserData($c), "ResponseCode" => "200", "Result" => "true", "ResponseMsg" => "Profile Update successfully!");
     }
 }
 
