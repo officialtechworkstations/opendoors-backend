@@ -1,10 +1,18 @@
 <?php
 require dirname(dirname(__FILE__)) . '/include/reconfig.php';
 require dirname(dirname(__FILE__)) . '/include/estate.php';
+require dirname(dirname(__FILE__)) . '/include/auth.php';
+require dirname(dirname(__FILE__)) . '/include/notifications.php';
 header('Content-type: text/json');
-$data = json_decode(file_get_contents('php://input'), true);
+
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    errorResponse('Method Not Allowed. Expected POST.', 405);
+}
+
+$data = json_decode(file_get_contents('php://input'), true) ?? [];
+$auth_uid = requireAuth($data['uid'] ?? null);
 if (
-    $data['prop_id'] == '' or $data['uid'] == '' or $data['check_in'] == ''
+    $data['prop_id'] == '' or $data['check_in'] == ''
     or $data['check_out'] == '' or $data['subtotal'] == '' or $data['total'] == '' or $data['tax'] == ''
     or $data['p_method_id'] == '' or $data['book_for'] == '' or $data['prop_price'] == ''
 ) {
@@ -15,7 +23,7 @@ if (
     );
 } else {
     $prop_id = strip_tags(mysqli_real_escape_string($rstate, $data['prop_id']));
-    $uid = strip_tags(mysqli_real_escape_string($rstate, $data['uid']));
+    $uid = (int) $auth_uid;
     $vp = $rstate->query("select * from tbl_user where id=" . $uid . "")->fetch_assoc();
     if ($vp['wallet'] >= $data['wall_amt']) {
         $total_day = strip_tags(mysqli_real_escape_string($rstate, $data['total_day']));
@@ -270,6 +278,7 @@ if (
             }
         }
 
+        if (! empty($oid)) {
         $udata = $rstate->query("select * from tbl_user where id=" . $uid . "")->fetch_assoc();
         $name = $udata['name'];
 
@@ -315,7 +324,6 @@ if (
         curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
 
         $response = curl_exec($ch);
-        curl_close($ch);
 
         $timestamp = date("Y-m-d H:i:s");
 
@@ -327,17 +335,38 @@ if (
             "uid",
             "datetime",
             "title",
-            "description"
+            "description",
+            "type",
+            "booking_id",
+            "prop_id",
+            "event_key"
         );
         $data_values = array(
             "$uid",
             "$timestamp",
             "$title_mains",
-            "$descriptions"
+            "$descriptions",
+            NOTIFICATION_TYPE_BOOKING,
+            (int) $oid,
+            (int) $prop_id,
+            'booking_received:' . (int) $oid
         );
 
         $h = new Estate();
         $h->restateinsertdata_Api($field_values, $data_values, $table);
+
+        $guest_name = trim((string) ($name ?? '')) ?: 'A guest';
+        notifyPropertyHost(
+            $rstate,
+            (int) $prop_id,
+            $uid,
+            NOTIFICATION_TYPE_BOOKING,
+            'New Booking',
+            $guest_name . ' booked ' . $prop_title . ' (Booking #' . $oid . ').',
+            'booking:' . $oid,
+            ['booking_id' => (int) $oid]
+        );
+        }
     } else {
         $tbwallet = $rstate->query("select * from tbl_user where id=" . $uid . "")->fetch_assoc();
         $returnArr = array(

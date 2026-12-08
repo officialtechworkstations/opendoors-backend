@@ -12,6 +12,48 @@
     }
   ],
   "paths": {
+    "/notifications/index.php": {
+      "get": {
+        "summary": "List my notifications",
+        "description": "The authenticated user's notification history, newest first. Only the Bearer token decides whose notifications are returned. type is one of: general, enquiry, booking, booking_payment_failed. All values are strings; booking_id, prop_id and enquiry_id are null when they do not apply. Push notifications carry the same type, booking_id, prop_id, enquiry_id and notification_id in their data payload.",
+        "tags": ["Notifications"],
+        "parameters": [
+          { "name": "Authorization", "in": "header", "required": true, "schema": { "type": "string" }, "description": "Bearer <token>" },
+          { "name": "last_id", "in": "query", "schema": { "type": "integer", "default": 0 }, "description": "Cursor from the previous page (pagination.next_cursor)." },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "default": 20, "minimum": 1, "maximum": 50 } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success (also when empty)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "NotificationData": [
+                    {
+                      "id": "7",
+                      "uid": "34",
+                      "datetime": "2026-12-07 16:26:32",
+                      "title": "New Booking",
+                      "description": "Ada booked Lekki Villa (Booking #123).",
+                      "type": "booking",
+                      "booking_id": "123",
+                      "prop_id": "45",
+                      "enquiry_id": null
+                    }
+                  ],
+                  "pagination": { "next_cursor": 7, "has_more": true, "limit": 20 },
+                  "ResponseCode": "200",
+                  "Result": "true",
+                  "ResponseMsg": "Notifications fetched successfully."
+                }
+              }
+            }
+          },
+          "401": { "description": "Missing, invalid, expired or revoked token (error_code AUTH_MISSING, AUTH_TOKEN_INVALID or AUTH_TOKEN_REVOKED)" },
+          "405": { "description": "Method Not Allowed. Expected GET." }
+        }
+      }
+    },
     "/reels/create.php": {
       "post": {
         "summary": "Create or Update a Reel",

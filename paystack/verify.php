@@ -19,6 +19,9 @@ try { $secret = checkoutSecret(); $mode = checkoutMode(); }
 catch (Throwable $e) { checkoutError(503, 'PAYMENT_UNAVAILABLE', 'Payment service is unavailable.'); }
 if ($record['mode'] !== $mode) { checkoutError(409, 'PAYMENT_MODE_MISMATCH', 'Payment mode has changed. Contact support.'); }
 $payment = checkoutRequest('/transaction/verify/' . rawurlencode($reference), $secret);
+if ($payment && checkoutMarkFailed($rstate, $reference, $payment)) {
+    checkoutError(409, 'PAYMENT_FAILED', 'This payment cannot be completed.');
+}
 if (! $payment || ! checkoutSettle($rstate, $reference, $payment)) {
     checkoutError(409, 'PAYMENT_NOT_VERIFIED', 'The payment could not be verified.');
 }

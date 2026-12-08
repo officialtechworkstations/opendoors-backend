@@ -1,0 +1,7 @@
+ALTER TABLE `tbl_notification`
+  ADD COLUMN `type` VARCHAR(32) NOT NULL DEFAULT 'general' AFTER `description`,
+  ADD COLUMN `booking_id` INT NULL DEFAULT NULL AFTER `type`,
+  ADD COLUMN `prop_id` INT NULL DEFAULT NULL AFTER `booking_id`,
+  ADD COLUMN `enquiry_id` INT NULL DEFAULT NULL AFTER `prop_id`,
+  ADD COLUMN `event_key` VARCHAR(100) NULL DEFAULT NULL AFTER `enquiry_id`,
+  ADD UNIQUE KEY `tbl_notification_event_key` (`event_key`);

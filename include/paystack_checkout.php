@@ -1,4 +1,6 @@
 <?php
+require_once __DIR__ . '/notifications.php';
+
 function checkoutConfig(string $name): string
 {
     $value = getenv($name);
@@ -62,6 +64,53 @@ function checkoutAmountKobo(string $amount): ?int
     [$whole, $fraction] = array_pad(explode('.', $amount, 2), 2, '');
     $kobo = ((int) $whole * 100) + (int) str_pad($fraction, 2, '0');
     return $kobo > 0 && $kobo <= 100000000000 ? $kobo : null;
+}
+
+function checkoutMarkFailed(mysqli $db, string $reference, array $payment): bool
+{
+    if (($payment['status'] ?? '') !== 'failed' || ($payment['reference'] ?? '') !== $reference) {
+        return false;
+    }
+
+    $stmt = $db->prepare("UPDATE paystack_transactions SET status='failed' WHERE reference=? AND status='pending'");
+    $stmt->bind_param('s', $reference);
+    $stmt->execute();
+    if ($stmt->affected_rows !== 1) {
+        $stmt = $db->prepare('SELECT status FROM paystack_transactions WHERE reference=?');
+        $stmt->bind_param('s', $reference);
+        $stmt->execute();
+        $record = $stmt->get_result()->fetch_assoc();
+        return ($record['status'] ?? '') === 'failed';
+    }
+
+    $stmt = $db->prepare('SELECT uid, purpose, resource_id FROM paystack_transactions WHERE reference=?');
+    $stmt->bind_param('s', $reference);
+    $stmt->execute();
+    $transaction = $stmt->get_result()->fetch_assoc();
+
+    if (($transaction['purpose'] ?? '') === 'booking') {
+        $bookingId = (int) $transaction['resource_id'];
+        $guestUid = (int) $transaction['uid'];
+        $stmt = $db->prepare('SELECT prop_id, prop_title FROM tbl_book WHERE id=? AND uid=? LIMIT 1');
+        $stmt->bind_param('ii', $bookingId, $guestUid);
+        $stmt->execute();
+        $booking = $stmt->get_result()->fetch_assoc();
+
+        if ($booking) {
+            notifyPropertyHost(
+                $db,
+                (int) $booking['prop_id'],
+                $guestUid,
+                NOTIFICATION_TYPE_BOOKING_PAYMENT_FAILED,
+                'Booking Payment Failed',
+                'Payment for Booking #' . $bookingId . ' at ' . $booking['prop_title'] . ' failed.',
+                'booking_payment_failed:' . $reference,
+                ['booking_id' => $bookingId]
+            );
+        }
+    }
+
+    return true;
 }
 
 function checkoutSettle(mysqli $db, string $reference, array $payment): bool
