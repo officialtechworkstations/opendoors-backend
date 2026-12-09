@@ -27,7 +27,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 // --- Authentication ----------------------------------------------------------
 $data       = json_decode(file_get_contents('php://input'), true) ?? [];
 $legacy_uid = $data['uid'] ?? ($_POST['uid'] ?? null);
-$auth_uid   = requireAuth($legacy_uid);
+$auth_uid   = requireToken($legacy_uid);
 
 // --- Input validation --------------------------------------------------------
 $reel_id = intval($data['reel_id'] ?? ($_POST['reel_id'] ?? 0));

@@ -21,7 +21,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
     exit;
 }
 
-$uid = requireAuth($_GET['uid'] ?? null);
+$uid = requireToken($_GET['uid'] ?? null);
 $user_type = $rstate->real_escape_string((string) ($_GET['user_type'] ?? ''));
 
 if (!$uid) {

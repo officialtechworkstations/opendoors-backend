@@ -210,6 +210,17 @@ if (! function_exists('requireAuth')) {
     }
 }
 
+if (! function_exists('requireToken')) {
+    function requireToken($legacyUid = null): int
+    {
+        if (bearerTokenFromRequest() === '') {
+            errorResponse('Authentication required. Provide a Bearer token.', 401, 'AUTH_MISSING');
+        }
+
+        return requireAuth($legacyUid);
+    }
+}
+
 if (! function_exists('revokeAuthSession')) {
     function revokeAuthSession(string $sessionId): void
     {

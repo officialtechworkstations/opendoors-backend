@@ -9,7 +9,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 
 $data = json_decode(file_get_contents('php://input'), true);
 $data = is_array($data) ? $data : [];
-$uid = requireAuth($data['uid'] ?? null);
+$uid = requireToken($data['uid'] ?? null);
 
 if (($data['img'] ?? '') == '') {
     $returnArr = array("ResponseCode" => "401", "Result" => "false", "ResponseMsg" => "Something Went Wrong!");

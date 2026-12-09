@@ -12,7 +12,7 @@ $num = function ($key) use ($data) {
     return (isset($data[$key]) && is_numeric($data[$key])) ? (int) $data[$key] : null;
 };
      
-	 $user_id = requireAuth($data['uid'] ?? null);
+	 $user_id = requireToken($data['uid'] ?? null);
 	 $status = $num("status");
         $prop_id = (int) $num("prop_id");
 		$title = $rstate->real_escape_string(strip_tags((string) ($data["title"] ?? '')));

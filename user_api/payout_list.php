@@ -4,7 +4,7 @@ require_once dirname(dirname(__FILE__)) . '/include/auth.php';
 $data = json_decode(file_get_contents('php://input'), true);
 $data = is_array($data) ? $data : [];
 header('Content-type: text/json');
-$owner_id = requireAuth($data['owner_id'] ?? null);
+$owner_id = requireToken($data['owner_id'] ?? null);
 if ($owner_id <= 0) {
 	$returnArr = array("ResponseCode" => "401", "Result" => "false", "ResponseMsg" => "Something Went wrong  try again !");
 } else {

@@ -10,7 +10,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 
 $data = json_decode(file_get_contents("php://input"), true);
 $data = is_array($data) ? $data : [];
-$user_id = requireAuth($data["uid"] ?? null);
+$user_id = requireToken($data["uid"] ?? null);
 
 $text = function ($key) use ($data) {
     return trim(strip_tags((string) ($data[$key] ?? "")));

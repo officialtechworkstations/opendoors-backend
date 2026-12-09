@@ -24,19 +24,7 @@ if (! function_exists('firebaseServiceAccount')) {
 
     function firebaseUidFor(int $uid): string
     {
-        return (string) authConfig('FIREBASE_UID_PREFIX', '') . $uid;
-    }
-
-    function backendUidFromFirebase(string $firebaseUid): int
-    {
-        $prefix = (string) authConfig('FIREBASE_UID_PREFIX', '');
-        if ($prefix !== '') {
-            if (strpos($firebaseUid, $prefix) !== 0) {
-                return 0;
-            }
-            $firebaseUid = substr($firebaseUid, strlen($prefix));
-        }
-        return ctype_digit($firebaseUid) ? (int) $firebaseUid : 0;
+        return (string) $uid;
     }
 
     function firebaseCustomToken(int $uid): ?string

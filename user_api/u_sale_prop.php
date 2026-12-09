@@ -8,7 +8,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 }
 $data = json_decode(file_get_contents('php://input'), true);
 $data = is_array($data) ? $data : [];
-$auth_uid = requireAuth($data['uid'] ?? null);
+$auth_uid = requireToken($data['uid'] ?? null);
 if((int) ($data['prop_id'] ?? 0) <= 0)
 {
  $returnArr = array("ResponseCode"=>"401","Result"=>"false","ResponseMsg"=>"Something Went Wrong!");    

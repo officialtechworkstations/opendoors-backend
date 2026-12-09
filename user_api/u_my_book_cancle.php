@@ -9,7 +9,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 
 $data = json_decode(file_get_contents('php://input'), true);
 $data = is_array($data) ? $data : [];
-$uid = requireAuth($data['uid'] ?? null);
+$uid = requireToken($data['uid'] ?? null);
 $book_id = (int) ($data['book_id'] ?? 0);
 
 if ($book_id <= 0) {

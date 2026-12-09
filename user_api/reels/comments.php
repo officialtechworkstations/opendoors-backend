@@ -65,7 +65,7 @@ if ($method === 'GET') {
 elseif ($method === 'POST') {
     // Create or Update comment
     $legacy_uid = $_POST['uid'] ?? null;
-    $auth_uid = requireAuth($legacy_uid);
+    $auth_uid = requireToken($legacy_uid);
 
     $comment_id = intval($_POST['comment_id'] ?? 0);
     $reel_id = intval($_POST['reel_id'] ?? 0);
@@ -131,7 +131,7 @@ elseif ($method === 'DELETE') {
     
     // Check headers for token if not in DELETE body
     $legacy_uid = $_DELETE['uid'] ?? null;
-    $auth_uid = requireAuth($legacy_uid);
+    $auth_uid = requireToken($legacy_uid);
 
     $comment_id = intval($_DELETE['comment_id'] ?? $_GET['comment_id'] ?? 0);
     if ($comment_id <= 0) {

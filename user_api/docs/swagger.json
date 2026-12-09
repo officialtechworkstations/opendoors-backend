@@ -317,7 +317,7 @@
             "bearerAuth": []
           }
         ],
-        "description": "Returns a Firebase custom token whose uid is the backend user id (plus FIREBASE_UID_PREFIX if set). Sign in to Firebase with it so Firestore rules can trust request.auth.uid.",
+        "description": "Returns a Firebase custom token whose uid is the backend user id. Sign in to Firebase with it so Firestore rules can trust request.auth.uid.",
         "responses": {
           "200": {
             "description": "Token",
@@ -361,7 +361,7 @@
             "bearerAuth": []
           }
         ],
-        "description": "Call after writing a Firestore message. The server reads the conversation and message from Firestore, checks that the caller sent it and is a participant, and pushes to the other participants once per message.",
+        "description": "Call after writing a message to opendoors_chats/{chat_id}/message/{message_id}. The server reads the message from Firestore, checks that senderid is the caller, and pushes to reciverId once per message.",
         "requestBody": {
           "required": true,
           "content": {
@@ -369,11 +369,11 @@
               "schema": {
                 "type": "object",
                 "required": [
-                  "conversation_id",
+                  "chat_id",
                   "message_id"
                 ],
                 "properties": {
-                  "conversation_id": {
+                  "chat_id": {
                     "type": "string"
                   },
                   "message_id": {
@@ -432,7 +432,7 @@
                 "example": {
                   "ResponseCode": "422",
                   "Result": "false",
-                  "ResponseMsg": "conversation_id and message_id are required.",
+                  "ResponseMsg": "chat_id and message_id are required.",
                   "error_code": "CHAT_REQUEST_INVALID"
                 }
               }

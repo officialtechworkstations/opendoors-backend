@@ -25,7 +25,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 $data = json_decode(file_get_contents('php://input'), true) ?? [];
 
 // Auth — prefer Bearer token, fall back to body uid
-$auth_uid = requireAuth($data['uid'] ?? null);
+$auth_uid = requireToken($data['uid'] ?? null);
 
 $status = $data['status'] ?? '';
 $title = $rstate->real_escape_string($data['title'] ?? '');

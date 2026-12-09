@@ -196,6 +196,13 @@ if($_SESSION['stype'] == 'Staff') { ?>
 											<input type="text" class="form-control numberonly" placeholder="Enter Withdraw Limit"  value="<?php echo $set['wlimit'];?>" name="wlimit" required="">
 										</div>
 										<div class="form-group mb-3 col-12">
+											<h5 class="h5_set"><i class="fa fa-home" aria-hidden="true"></i> Host Listings</h5>
+										</div>
+										<div class="form-group mb-3 col-4">
+											<label><span class="text-danger">*</span> Free Listing Limit</label>
+											<input type="number" min="0" step="1" class="form-control" placeholder="Listings allowed without a paid plan" value="<?php echo (int) ($set['free_listing_limit'] ?? 3);?>" name="free_listing_limit" required="">
+										</div>
+										<div class="form-group mb-3 col-12">
 											<h5 class="h5_set"><i class="fa fa-warning" aria-hidden="true"></i> User Notice</h5>
 										</div>
 										<div class="form-group mb-3 col-12">

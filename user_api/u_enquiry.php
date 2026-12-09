@@ -9,7 +9,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 }
 
 $data = json_decode(file_get_contents('php://input'), true) ?? [];
-$uid = requireAuth($data['uid'] ?? null);
+$uid = requireToken($data['uid'] ?? null);
 $prop_id = (int) ($data['prop_id'] ?? 0);
 
 if ($prop_id <= 0) {

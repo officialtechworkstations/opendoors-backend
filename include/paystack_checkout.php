@@ -129,15 +129,14 @@ function checkoutMarkFailed(mysqli $db, string $reference, array $payment): bool
         $booking = $stmt->get_result()->fetch_assoc();
 
         if ($booking) {
-            notifyPropertyHost(
+            notifyUser(
                 $db,
-                (int) $booking['prop_id'],
                 $guestUid,
                 NOTIFICATION_TYPE_BOOKING_PAYMENT_FAILED,
-                'Booking Payment Failed',
-                'Payment for Booking #' . $bookingId . ' at ' . $booking['prop_title'] . ' failed.',
+                'Payment Failed',
+                'Your payment for Booking #' . $bookingId . ' at ' . $booking['prop_title'] . ' did not go through. Your dates are not confirmed.',
                 'booking_payment_failed:' . $reference,
-                ['booking_id' => $bookingId]
+                ['booking_id' => $bookingId, 'prop_id' => (int) $booking['prop_id']]
             );
         }
     }

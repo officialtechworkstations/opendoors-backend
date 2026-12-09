@@ -10,7 +10,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 $data = json_decode(file_get_contents('php://input'), true);
 $data = is_array($data) ? $data : [];
 $changingPassword = (string) ($data['password'] ?? '') !== '';
-$uid = $changingPassword ? requireAuth() : requireAuth($data['uid'] ?? null);
+$uid = requireToken($data['uid'] ?? null);
 
 if ($changingPassword && isset($data['uid']) && (int) $data['uid'] > 0 && (int) $data['uid'] !== $uid) {
     errorResponse('The uid does not match the signed-in user.', 403, 'AUTH_UID_MISMATCH');

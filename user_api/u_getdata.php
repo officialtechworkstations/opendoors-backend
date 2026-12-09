@@ -6,7 +6,7 @@
 	$data = json_decode(file_get_contents('php://input'), true);
 	$data = is_array($data) ? $data : [];
 
-	$uid = requireAuth($data['uid'] ?? null);
+	$uid = requireToken($data['uid'] ?? null);
 	if ($uid <= 0) {
 		$returnArr = ["ResponseCode" => "401", "Result" => "false", "ResponseMsg" => "Something Went wrong  try again !"];
 	} else {

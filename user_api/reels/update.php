@@ -31,7 +31,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 
 // --- Authentication ----------------------------------------------------------
 $legacy_uid = $_POST['uid'] ?? null;
-$auth_uid   = requireAuth($legacy_uid);
+$auth_uid   = requireToken($legacy_uid);
 
 // --- Input validation --------------------------------------------------------
 $reel_id = intval($_POST['reel_id'] ?? 0);

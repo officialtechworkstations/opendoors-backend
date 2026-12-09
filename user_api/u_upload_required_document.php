@@ -22,7 +22,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 }
 
 // ===== VALIDATE REQUIRED FIELDS =====
-$uid = requireAuth($_POST['uid'] ?? null);
+$uid = requireToken($_POST['uid'] ?? null);
 
 if (
     !isset($_POST['document_id']) ||

@@ -481,6 +481,7 @@ if (isset($_POST["type"])) {
         $termii_sender_id = $_POST["termii_sender_id"];
         $termii_api_key = $_POST["termii_api_key"];
         $wlimit = $_POST["wlimit"];
+        $free_listing_limit = (string) max(0, (int) ($_POST["free_listing_limit"] ?? 3));
         $one_key = $_POST["one_key"];
         $one_hash = $_POST["one_hash"];
         $otp_auth = $_POST["otp_auth"];
@@ -530,6 +531,7 @@ if (isset($_POST["type"])) {
                 "scredit" => $scredit,
                 "rcredit" => $rcredit,
                 "wlimit" => $wlimit,
+                "free_listing_limit" => $free_listing_limit,
                 "notice_message" => $notice_message,
                 "package_name" => $package_name,
                 "playstore_url" => $playstore_url,
@@ -577,6 +579,7 @@ if (isset($_POST["type"])) {
                 "scredit" => $scredit,
                 "rcredit" => $rcredit,
                 "wlimit" => $wlimit,
+                "free_listing_limit" => $free_listing_limit,
                 "notice_message" => $notice_message,
                 "package_name" => $package_name,
                 "playstore_url" => $playstore_url,

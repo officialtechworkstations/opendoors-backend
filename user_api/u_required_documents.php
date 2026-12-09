@@ -2,15 +2,18 @@
 require dirname(dirname(__FILE__)) . '/include/reconfig.php';
 $data = json_decode(file_get_contents('php://input'), true);
 header('Content-type: text/json');
-$user_type = $data['user_type'];
-$uid = $data['uid'];
+$data = is_array($data) ? $data : [];
+$user_type = in_array($data['user_type'] ?? null, ['user', 'host'], true) ? $data['user_type'] : '';
 
-$documents = $rstate->query("SELECT * 
-                            FROM `tbl_required_documents` 
-                            WHERE `user_type` = '$user_type' 
-                                AND `status` = 'active' 
-                                AND `deleted_at` IS NULL 
+$stmt = $rstate->prepare("SELECT *
+                            FROM `tbl_required_documents`
+                            WHERE `user_type` = ?
+                                AND `status` = 'active'
+                                AND `deleted_at` IS NULL
                                 ORDER BY `created_at` DESC");
+$stmt->bind_param('s', $user_type);
+$stmt->execute();
+$documents = $stmt->get_result();
 $response = [];
 if ($documents->num_rows > 0) {
     $row = $documents->fetch_assoc();

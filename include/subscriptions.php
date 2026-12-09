@@ -4,6 +4,10 @@ require_once __DIR__ . '/auth.php';
 if (! function_exists('freeListingLimit')) {
     function freeListingLimit(): int
     {
+        global $set;
+        if (is_array($set) && isset($set['free_listing_limit']) && is_numeric($set['free_listing_limit'])) {
+            return max(0, (int) $set['free_listing_limit']);
+        }
         $limit = (int) authConfig('FREE_LISTING_LIMIT', '3');
         return $limit >= 0 ? $limit : 3;
     }
