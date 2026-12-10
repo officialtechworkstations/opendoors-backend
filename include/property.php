@@ -502,6 +502,8 @@ if (isset($_POST["type"])) {
             "message" => $result["message"],
             "action" => "home_search_image.php",
             "image" => $result["image"] ?? null,
+            "width" => $result["width"] ?? null,
+            "height" => $result["height"] ?? null,
         ];
     } elseif ($_POST["type"] == "edit_setting") {
         $webname = mysqli_real_escape_string($rstate, $_POST["webname"]);

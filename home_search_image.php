@@ -21,11 +21,11 @@ $serverLimit = searchBackgroundServerLimit();
 	.sbg-stage img { display: block; max-width: 100%; max-height: 520px; }
 	.sbg-empty { color: #6b7280; text-align: center; padding: 48px 16px; }
 	.sbg-phone { width: 236px; height: 420px; border: 10px solid #1f2937; border-radius: 32px; position: relative; overflow: hidden; background: #e5e7eb; margin: 0 auto; }
-	.sbg-phone-bg { position: absolute; top: 0; left: 0; right: 0; aspect-ratio: 16 / 9; overflow: hidden; background: #cbd5e1; }
+	.sbg-phone-bg { position: absolute; top: 0; left: 0; right: 0; aspect-ratio: 3 / 2; overflow: hidden; background: #cbd5e1; }
 	.sbg-phone-bg img { display: block; }
 	.sbg-phone-bg.sbg-static img { width: 100%; height: 100%; object-fit: cover; }
-	.sbg-phone-search { position: absolute; left: 12px; right: 12px; top: 68px; background: #fff; border-radius: 10px; padding: 8px 10px; font-size: 11px; color: #6b7280; box-shadow: 0 4px 14px rgba(0,0,0,.18); }
-	.sbg-phone-content { position: absolute; left: 12px; right: 12px; top: 136px; }
+	.sbg-phone-search { position: absolute; left: 12px; right: 12px; top: 92px; background: #fff; border-radius: 10px; padding: 8px 10px; font-size: 11px; color: #6b7280; box-shadow: 0 4px 14px rgba(0,0,0,.18); }
+	.sbg-phone-content { position: absolute; left: 12px; right: 12px; top: 160px; }
 	.sbg-phone-content div { background: #d1d5db; border-radius: 8px; height: 64px; margin-bottom: 10px; }
 	.sbg-phone-label { text-align: center; font-size: 12px; color: #6b7280; margin-top: 8px; }
 	.sbg-rules li { margin-bottom: 4px; }
@@ -52,8 +52,8 @@ $serverLimit = searchBackgroundServerLimit();
 								<h5 class="h5_set"><i class="fa fa-image"></i> Upload and position</h5>
 								<ul class="sbg-rules text-muted small mb-3">
 									<li>JPG, PNG or WEBP, up to 5MB.</li>
-									<li>At least <?php echo SEARCH_BG_MIN_WIDTH; ?> × <?php echo SEARCH_BG_MIN_HEIGHT; ?> pixels (landscape).</li>
-									<li>Drag and zoom the image so the 16:9 frame shows what should appear behind the search tool.</li>
+									<li>Recommended <?php echo SEARCH_BG_RECOMMENDED_WIDTH; ?> × <?php echo SEARCH_BG_RECOMMENDED_HEIGHT; ?> pixels (3:2). Minimum <?php echo SEARCH_BG_MIN_WIDTH; ?> × <?php echo SEARCH_BG_MIN_HEIGHT; ?> pixels.</li>
+									<li>Drag and zoom the image so the 3:2 frame shows what should appear behind the search tool. Larger images are scaled down to <?php echo SEARCH_BG_RECOMMENDED_WIDTH; ?> × <?php echo SEARCH_BG_RECOMMENDED_HEIGHT; ?>.</li>
 								</ul>
 								<?php if ($serverLimit < SEARCH_BG_MAX_BYTES) { ?>
 									<div class="alert alert-warning small">This server currently accepts uploads up to <?php echo htmlspecialchars(searchBackgroundFormatBytes($serverLimit)); ?>. Larger images will be refused until the server admin raises the PHP upload limit to at least 6MB.</div>
@@ -110,6 +110,8 @@ $serverLimit = searchBackgroundServerLimit();
 		var SERVER_LIMIT = <?php echo (int) min($serverLimit, PHP_INT_MAX); ?>;
 		var MIN_W = <?php echo SEARCH_BG_MIN_WIDTH; ?>;
 		var MIN_H = <?php echo SEARCH_BG_MIN_HEIGHT; ?>;
+		var REC_W = <?php echo SEARCH_BG_RECOMMENDED_WIDTH; ?>;
+		var REC_H = <?php echo SEARCH_BG_RECOMMENDED_HEIGHT; ?>;
 		var GENERIC = <?php echo json_encode(SEARCH_BG_GENERIC_ERROR); ?>;
 		var TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 		var $file = $('#sbg-file'), $img = $('#sbg-crop'), $alert = $('#sbg-alert');
@@ -118,7 +120,7 @@ $serverLimit = searchBackgroundServerLimit();
 		var selected = null, objectUrl = null, cropOk = false;
 
 		function showAlert(kind, text) {
-			$alert.removeClass('d-none alert-danger alert-success alert-warning').addClass('alert-' + kind).text(text);
+			$alert.removeClass('d-none alert-danger alert-success alert-warning alert-info').addClass('alert-' + kind).text(text);
 		}
 		function hideAlert() { $alert.addClass('d-none').text(''); }
 		function setButtons(enabled) {
@@ -142,7 +144,7 @@ $serverLimit = searchBackgroundServerLimit();
 			$preview.removeClass('sbg-static').empty();
 			$label.text('Preview, not published yet');
 			$img.cropper({
-				aspectRatio: MIN_W / MIN_H,
+				aspectRatio: REC_W / REC_H,
 				viewMode: 1,
 				dragMode: 'move',
 				autoCropArea: 1,
@@ -156,7 +158,9 @@ $serverLimit = searchBackgroundServerLimit();
 					cropOk = w >= MIN_W && h >= MIN_H;
 					if (!cropOk) {
 						showAlert('warning', 'The selected area is ' + w + ' × ' + h + ' pixels. Zoom out so it covers at least ' + MIN_W + ' × ' + MIN_H + ' pixels.');
-					} else if ($alert.hasClass('alert-warning')) {
+					} else if (w < REC_W) {
+						showAlert('info', 'The selected area is ' + w + ' × ' + h + ' pixels, so it will be published at that size. ' + REC_W + ' × ' + REC_H + ' is recommended for the sharpest result.');
+					} else if ($alert.hasClass('alert-warning') || $alert.hasClass('alert-info')) {
 						hideAlert();
 					}
 					setButtons(true);
@@ -192,7 +196,7 @@ $serverLimit = searchBackgroundServerLimit();
 			probe.onload = function() {
 				if (probe.naturalWidth < MIN_W || probe.naturalHeight < MIN_H) {
 					clearSelection();
-					showAlert('danger', 'The image is ' + probe.naturalWidth + ' × ' + probe.naturalHeight + ' pixels. It must be at least ' + MIN_W + ' × ' + MIN_H + ' pixels (landscape).');
+					showAlert('danger', 'The image is ' + probe.naturalWidth + ' × ' + probe.naturalHeight + ' pixels. It must be at least ' + MIN_W + ' × ' + MIN_H + ' pixels.');
 					return;
 				}
 				selected = file;
@@ -231,7 +235,7 @@ $serverLimit = searchBackgroundServerLimit();
 						currentHtml = '<img id="sbg-current" src="' + $('<div>').text(json.image).html() + '" alt="Current search background">';
 						currentLabel = 'Live now, published just now';
 						clearSelection();
-						showAlert('success', 'Published. The app will show the new background the next time Home loads.');
+						showAlert('success', (json.title || 'Search background published.') + ' The app will show it the next time Home loads.');
 					} else if (json.action === 'index.php') {
 						window.location.href = 'index.php';
 					} else {

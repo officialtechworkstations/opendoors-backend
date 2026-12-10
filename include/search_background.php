@@ -1,8 +1,10 @@
 <?php
 
 const SEARCH_BG_MAX_BYTES = 5242880;
-const SEARCH_BG_MIN_WIDTH = 1920;
-const SEARCH_BG_MIN_HEIGHT = 1080;
+const SEARCH_BG_MIN_WIDTH = 900;
+const SEARCH_BG_MIN_HEIGHT = 600;
+const SEARCH_BG_RECOMMENDED_WIDTH = 1080;
+const SEARCH_BG_RECOMMENDED_HEIGHT = 720;
 const SEARCH_BG_MAX_PIXELS = 50000000;
 const SEARCH_BG_DIR = 'images/home';
 const SEARCH_BG_GENERIC_ERROR = 'Image could not be uploaded. Please try again.';
@@ -105,7 +107,7 @@ if (! function_exists('searchBackgroundResult')) {
         $height = imagesy($image);
         if ($width < SEARCH_BG_MIN_WIDTH || $height < SEARCH_BG_MIN_HEIGHT) {
             $image = null;
-            return searchBackgroundResult(false, 'The image is ' . $width . ' × ' . $height . ' pixels. It must be at least ' . SEARCH_BG_MIN_WIDTH . ' × ' . SEARCH_BG_MIN_HEIGHT . ' pixels (landscape).', 422);
+            return searchBackgroundResult(false, 'The image is ' . $width . ' × ' . $height . ' pixels. It must be at least ' . SEARCH_BG_MIN_WIDTH . ' × ' . SEARCH_BG_MIN_HEIGHT . ' pixels.', 422);
         }
 
         $hasCrop = isset($crop['x'], $crop['y'], $crop['width'], $crop['height'])
@@ -116,8 +118,13 @@ if (! function_exists('searchBackgroundResult')) {
             $cx = (int) round((float) $crop['x']);
             $cy = (int) round((float) $crop['y']);
         } else {
-            $ch = min($height, (int) floor($width * SEARCH_BG_MIN_HEIGHT / SEARCH_BG_MIN_WIDTH));
-            $cw = (int) round($ch * SEARCH_BG_MIN_WIDTH / SEARCH_BG_MIN_HEIGHT);
+            if ($width * SEARCH_BG_RECOMMENDED_HEIGHT <= $height * SEARCH_BG_RECOMMENDED_WIDTH) {
+                $cw = $width;
+                $ch = (int) round($width * SEARCH_BG_RECOMMENDED_HEIGHT / SEARCH_BG_RECOMMENDED_WIDTH);
+            } else {
+                $ch = $height;
+                $cw = (int) round($height * SEARCH_BG_RECOMMENDED_WIDTH / SEARCH_BG_RECOMMENDED_HEIGHT);
+            }
             $cx = (int) floor(($width - $cw) / 2);
             $cy = (int) floor(($height - $ch) / 2);
         }
@@ -126,18 +133,20 @@ if (! function_exists('searchBackgroundResult')) {
         $cw = min($cw, $width - $cx);
         $ch = min($ch, $height - $cy);
 
-        if ($cw <= 0 || $ch <= 0 || abs(($cw / $ch) - (SEARCH_BG_MIN_WIDTH / SEARCH_BG_MIN_HEIGHT)) > 0.01) {
+        if ($cw <= 0 || $ch <= 0 || abs(($cw / $ch) - (SEARCH_BG_RECOMMENDED_WIDTH / SEARCH_BG_RECOMMENDED_HEIGHT)) > 0.01) {
             $image = null;
-            return searchBackgroundResult(false, 'The selected area must keep the banner shape (16:9). Reset the crop and try again.', 422);
+            return searchBackgroundResult(false, 'The selected area must keep the 3:2 shape. Reset the crop and try again.', 422);
         }
         if ($cw < SEARCH_BG_MIN_WIDTH || $ch < SEARCH_BG_MIN_HEIGHT) {
             $image = null;
             return searchBackgroundResult(false, 'The selected area is ' . $cw . ' × ' . $ch . ' pixels. Zoom out so it covers at least ' . SEARCH_BG_MIN_WIDTH . ' × ' . SEARCH_BG_MIN_HEIGHT . ' pixels.', 422);
         }
 
-        $output = imagecreatetruecolor(SEARCH_BG_MIN_WIDTH, SEARCH_BG_MIN_HEIGHT);
+        $outWidth = min($cw, SEARCH_BG_RECOMMENDED_WIDTH);
+        $outHeight = (int) round($outWidth * SEARCH_BG_RECOMMENDED_HEIGHT / SEARCH_BG_RECOMMENDED_WIDTH);
+        $output = imagecreatetruecolor($outWidth, $outHeight);
         imagefill($output, 0, 0, imagecolorallocate($output, 255, 255, 255));
-        imagecopyresampled($output, $image, 0, 0, $cx, $cy, SEARCH_BG_MIN_WIDTH, SEARCH_BG_MIN_HEIGHT, $cw, $ch);
+        imagecopyresampled($output, $image, 0, 0, $cx, $cy, $outWidth, $outHeight, $cw, $ch);
         $image = null;
 
         $root = dirname(__DIR__);
@@ -171,6 +180,9 @@ if (! function_exists('searchBackgroundResult')) {
             @unlink($root . '/' . $previous);
         }
 
-        return searchBackgroundResult(true, 'Search background published.', 200, ['image' => $relative, 'updated_at' => $now]);
+        $message = $outWidth < SEARCH_BG_RECOMMENDED_WIDTH
+            ? 'Search background published at ' . $outWidth . ' × ' . $outHeight . ' pixels. ' . SEARCH_BG_RECOMMENDED_WIDTH . ' × ' . SEARCH_BG_RECOMMENDED_HEIGHT . ' is recommended for the sharpest result.'
+            : 'Search background published.';
+        return searchBackgroundResult(true, $message, 200, ['image' => $relative, 'updated_at' => $now, 'width' => $outWidth, 'height' => $outHeight]);
     }
 }
