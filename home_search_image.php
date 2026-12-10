@@ -21,10 +21,12 @@ $serverLimit = searchBackgroundServerLimit();
 	.sbg-stage img { display: block; max-width: 100%; max-height: 520px; }
 	.sbg-empty { color: #6b7280; text-align: center; padding: 48px 16px; }
 	.sbg-phone { width: 236px; height: 420px; border: 10px solid #1f2937; border-radius: 32px; position: relative; overflow: hidden; background: #e5e7eb; margin: 0 auto; }
-	.sbg-phone-bg { position: absolute; inset: 0; overflow: hidden; }
+	.sbg-phone-bg { position: absolute; top: 0; left: 0; right: 0; aspect-ratio: 16 / 9; overflow: hidden; background: #cbd5e1; }
 	.sbg-phone-bg img { display: block; }
 	.sbg-phone-bg.sbg-static img { width: 100%; height: 100%; object-fit: cover; }
-	.sbg-phone-search { position: absolute; left: 14px; right: 14px; top: 46%; background: #fff; border-radius: 10px; padding: 10px 12px; font-size: 12px; color: #6b7280; box-shadow: 0 4px 14px rgba(0,0,0,.18); }
+	.sbg-phone-search { position: absolute; left: 12px; right: 12px; top: 68px; background: #fff; border-radius: 10px; padding: 8px 10px; font-size: 11px; color: #6b7280; box-shadow: 0 4px 14px rgba(0,0,0,.18); }
+	.sbg-phone-content { position: absolute; left: 12px; right: 12px; top: 136px; }
+	.sbg-phone-content div { background: #d1d5db; border-radius: 8px; height: 64px; margin-bottom: 10px; }
 	.sbg-phone-label { text-align: center; font-size: 12px; color: #6b7280; margin-top: 8px; }
 	.sbg-rules li { margin-bottom: 4px; }
 </style>
@@ -50,8 +52,8 @@ $serverLimit = searchBackgroundServerLimit();
 								<h5 class="h5_set"><i class="fa fa-image"></i> Upload and position</h5>
 								<ul class="sbg-rules text-muted small mb-3">
 									<li>JPG, PNG or WEBP, up to 5MB.</li>
-									<li>At least 1080 × 1920 pixels (portrait).</li>
-									<li>Drag and zoom the image so the frame shows what should appear behind the search tool.</li>
+									<li>At least <?php echo SEARCH_BG_MIN_WIDTH; ?> × <?php echo SEARCH_BG_MIN_HEIGHT; ?> pixels (landscape).</li>
+									<li>Drag and zoom the image so the 16:9 frame shows what should appear behind the search tool.</li>
 								</ul>
 								<?php if ($serverLimit < SEARCH_BG_MAX_BYTES) { ?>
 									<div class="alert alert-warning small">This server currently accepts uploads up to <?php echo htmlspecialchars(searchBackgroundFormatBytes($serverLimit)); ?>. Larger images will be refused until the server admin raises the PHP upload limit to at least 6MB.</div>
@@ -83,6 +85,7 @@ $serverLimit = searchBackgroundServerLimit();
 										<?php } ?>
 									</div>
 									<div class="sbg-phone-search"><i class="fa fa-search"></i> Search properties</div>
+									<div class="sbg-phone-content"><div></div><div></div><div></div></div>
 								</div>
 								<div id="sbg-preview-label" class="sbg-phone-label">
 									<?php if ($currentImage !== '') { ?>
@@ -139,7 +142,7 @@ $serverLimit = searchBackgroundServerLimit();
 			$preview.removeClass('sbg-static').empty();
 			$label.text('Preview, not published yet');
 			$img.cropper({
-				aspectRatio: 9 / 16,
+				aspectRatio: MIN_W / MIN_H,
 				viewMode: 1,
 				dragMode: 'move',
 				autoCropArea: 1,
@@ -189,7 +192,7 @@ $serverLimit = searchBackgroundServerLimit();
 			probe.onload = function() {
 				if (probe.naturalWidth < MIN_W || probe.naturalHeight < MIN_H) {
 					clearSelection();
-					showAlert('danger', 'The image is ' + probe.naturalWidth + ' × ' + probe.naturalHeight + ' pixels. It must be at least ' + MIN_W + ' × ' + MIN_H + ' pixels (portrait).');
+					showAlert('danger', 'The image is ' + probe.naturalWidth + ' × ' + probe.naturalHeight + ' pixels. It must be at least ' + MIN_W + ' × ' + MIN_H + ' pixels (landscape).');
 					return;
 				}
 				selected = file;

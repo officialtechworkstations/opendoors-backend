@@ -1,8 +1,8 @@
 <?php
 
 const SEARCH_BG_MAX_BYTES = 5242880;
-const SEARCH_BG_MIN_WIDTH = 1080;
-const SEARCH_BG_MIN_HEIGHT = 1920;
+const SEARCH_BG_MIN_WIDTH = 1920;
+const SEARCH_BG_MIN_HEIGHT = 1080;
 const SEARCH_BG_MAX_PIXELS = 50000000;
 const SEARCH_BG_DIR = 'images/home';
 const SEARCH_BG_GENERIC_ERROR = 'Image could not be uploaded. Please try again.';
@@ -105,7 +105,7 @@ if (! function_exists('searchBackgroundResult')) {
         $height = imagesy($image);
         if ($width < SEARCH_BG_MIN_WIDTH || $height < SEARCH_BG_MIN_HEIGHT) {
             $image = null;
-            return searchBackgroundResult(false, 'The image is ' . $width . ' × ' . $height . ' pixels. It must be at least 1080 × 1920 pixels (portrait).', 422);
+            return searchBackgroundResult(false, 'The image is ' . $width . ' × ' . $height . ' pixels. It must be at least ' . SEARCH_BG_MIN_WIDTH . ' × ' . SEARCH_BG_MIN_HEIGHT . ' pixels (landscape).', 422);
         }
 
         $hasCrop = isset($crop['x'], $crop['y'], $crop['width'], $crop['height'])
@@ -116,8 +116,8 @@ if (! function_exists('searchBackgroundResult')) {
             $cx = (int) round((float) $crop['x']);
             $cy = (int) round((float) $crop['y']);
         } else {
-            $cw = min($width, (int) floor($height * 9 / 16));
-            $ch = (int) round($cw * 16 / 9);
+            $ch = min($height, (int) floor($width * SEARCH_BG_MIN_HEIGHT / SEARCH_BG_MIN_WIDTH));
+            $cw = (int) round($ch * SEARCH_BG_MIN_WIDTH / SEARCH_BG_MIN_HEIGHT);
             $cx = (int) floor(($width - $cw) / 2);
             $cy = (int) floor(($height - $ch) / 2);
         }
@@ -126,13 +126,13 @@ if (! function_exists('searchBackgroundResult')) {
         $cw = min($cw, $width - $cx);
         $ch = min($ch, $height - $cy);
 
-        if ($cw <= 0 || $ch <= 0 || abs(($cw / $ch) - (9 / 16)) > 0.01) {
+        if ($cw <= 0 || $ch <= 0 || abs(($cw / $ch) - (SEARCH_BG_MIN_WIDTH / SEARCH_BG_MIN_HEIGHT)) > 0.01) {
             $image = null;
-            return searchBackgroundResult(false, 'The selected area must keep the phone screen shape (9:16). Reset the crop and try again.', 422);
+            return searchBackgroundResult(false, 'The selected area must keep the banner shape (16:9). Reset the crop and try again.', 422);
         }
         if ($cw < SEARCH_BG_MIN_WIDTH || $ch < SEARCH_BG_MIN_HEIGHT) {
             $image = null;
-            return searchBackgroundResult(false, 'The selected area is ' . $cw . ' × ' . $ch . ' pixels. Zoom out so it covers at least 1080 × 1920 pixels.', 422);
+            return searchBackgroundResult(false, 'The selected area is ' . $cw . ' × ' . $ch . ' pixels. Zoom out so it covers at least ' . SEARCH_BG_MIN_WIDTH . ' × ' . SEARCH_BG_MIN_HEIGHT . ' pixels.', 422);
         }
 
         $output = imagecreatetruecolor(SEARCH_BG_MIN_WIDTH, SEARCH_BG_MIN_HEIGHT);
