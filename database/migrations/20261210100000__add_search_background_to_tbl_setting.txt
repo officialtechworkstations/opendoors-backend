@@ -1,0 +1,3 @@
+ALTER TABLE `tbl_setting`
+  ADD COLUMN `search_bg_image` VARCHAR(255) NULL DEFAULT NULL AFTER `free_listing_limit`,
+  ADD COLUMN `search_bg_updated_at` DATETIME NULL DEFAULT NULL AFTER `search_bg_image`;

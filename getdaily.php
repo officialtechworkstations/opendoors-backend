@@ -1,8 +1,10 @@
 <?php 
 require 'include/reconfig.php';
+require_once 'include/admin_auth.php';
+requireAdminSessionJson();
 if(isset($_POST['book_date']))
 {
-	$timestamp = $_POST['book_date'];
+	$timestamp = $rstate->real_escape_string((string) $_POST['book_date']);
 	$query = "select count(*) as total_book from tbl_book where book_date='".$timestamp."'";
 		  $totalbook = $rstate->query($query)->fetch_assoc();
 		  

@@ -1,6 +1,23 @@
 <?php
 require_once "reconfig.php";
 require "estate.php";
+require_once __DIR__ . "/admin_auth.php";
+
+if (($_SERVER["REQUEST_METHOD"] ?? "") === "POST" && empty($_POST) && empty($_FILES) && (int) ($_SERVER["CONTENT_LENGTH"] ?? 0) > 0) {
+    http_response_code(413);
+    echo json_encode([
+        "ResponseCode" => "413",
+        "Result" => "false",
+        "title" => "The upload is larger than this server accepts (" . ini_get("post_max_size") . "). Ask the server admin to raise the upload limit to at least 6MB.",
+        "message" => "",
+        "action" => "",
+    ]);
+    exit;
+}
+
+if (isset($_POST["type"]) && $_POST["type"] !== "login") {
+    requireAdminSessionJson();
+}
 
 if (isset($_POST["type"])) {
     if ($_POST["type"] == "login") {
@@ -13,8 +30,9 @@ if (isset($_POST["type"])) {
 
             $count = $h->restatelogin($username, $password, "admin");
             if ($count != 0) {
+                session_regenerate_id(true);
                 $_SESSION["restatename"] = $username;
-                $_SESSION["stype"] = $stype;
+                $_SESSION["stype"] = "Admin";
                 $returnArr = [
                     "ResponseCode" => "200",
                     "Result" => "true",
@@ -36,8 +54,9 @@ if (isset($_POST["type"])) {
 
             $count = $h->restatelogin($username, $password, "tbl_staff");
             if ($count != 0) {
+                session_regenerate_id(true);
                 $_SESSION["restatename"] = $username;
-                $_SESSION["stype"] = $stype;
+                $_SESSION["stype"] = "Staff";
                 $returnArr = [
                     "ResponseCode" => "200",
                     "Result" => "true",
@@ -466,6 +485,24 @@ if (isset($_POST["type"])) {
                 "action" => "profile.php",
             ];
         }
+    } elseif ($_POST["type"] == "save_search_bg") {
+        requireAdminSessionJson(true);
+        require_once __DIR__ . "/search_background.php";
+        $result = searchBackgroundSave($rstate, $_FILES["image"] ?? [], [
+            "x" => $_POST["crop_x"] ?? null,
+            "y" => $_POST["crop_y"] ?? null,
+            "width" => $_POST["crop_width"] ?? null,
+            "height" => $_POST["crop_height"] ?? null,
+        ]);
+        http_response_code($result["status"]);
+        $returnArr = [
+            "ResponseCode" => (string) $result["status"],
+            "Result" => $result["ok"] ? "true" : "false",
+            "title" => $result["message"],
+            "message" => $result["message"],
+            "action" => "home_search_image.php",
+            "image" => $result["image"] ?? null,
+        ];
     } elseif ($_POST["type"] == "edit_setting") {
         $webname = mysqli_real_escape_string($rstate, $_POST["webname"]);
         $timezone = $_POST["timezone"];

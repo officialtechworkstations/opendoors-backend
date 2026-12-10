@@ -1,8 +1,10 @@
 <?php 
 
 require 'include/reconfig.php';
+require_once 'include/admin_auth.php';
+requireAdminSessionJson();
 
-$pid = $_POST['pid'];
+$pid = (int) ($_POST['pid'] ?? 0);
 $c = $rstate->query("select * from tbl_book where id=".$pid."")->fetch_assoc();
 if($c['book_for'] == 'self')
 {

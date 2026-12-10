@@ -1,5 +1,7 @@
 <?php
-if (isset($_SESSION['restatename'])) {
+require_once 'include/reconfig.php';
+require_once 'include/admin_auth.php';
+if (adminSessionRole() !== '') {
 	header('Location: dashboard.php');
 	exit;
 }

@@ -122,7 +122,7 @@ if (($data['country_id'] ?? '') === '') {
         $wallet = $tbwallet['wallet'];
     }
 
-    $kp = ['Catlist' => $cat, "currency" => $set['currency'], "wallet" => $wallet, "Featured_Property" => $f, "cate_wise_property" => $fpv, "show_add_property" => $set['show_property']];
+    $kp = ['Catlist' => $cat, "currency" => $set['currency'], "wallet" => $wallet, "Featured_Property" => $f, "cate_wise_property" => $fpv, "show_add_property" => $set['show_property'], "search_bg_image" => ($set['search_bg_image'] ?? '') !== '' ? $set['search_bg_image'] : null, "search_bg_updated_at" => $set['search_bg_updated_at'] ?? null];
 
     $returnArr = ["ResponseCode" => "200", "Result" => "true", "ResponseMsg" => "Home Data Get Successfully!", "HomeData" => $kp];
 

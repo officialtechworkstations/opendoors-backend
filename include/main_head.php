@@ -1,6 +1,11 @@
 <?php 
 include 'include/reconfig.php';
 include 'include/estate.php';
+require_once 'include/admin_auth.php';
+if (basename($_SERVER['SCRIPT_NAME'] ?? '') !== 'index.php' && adminSessionRole() === '') {
+    header('Location: index.php');
+    exit;
+}
 
 ?>
 <!DOCTYPE html>

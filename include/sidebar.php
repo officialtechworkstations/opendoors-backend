@@ -39,6 +39,21 @@ if (isset($_SESSION['restatename'])) {
 							<a class="sidebar-link sidebar-title" href="javascript:void(0)">
 								<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
 									<g>
+										<path fill-rule="evenodd" clip-rule="evenodd" d="M7.67 2H16.34C19.73 2 21.5 3.92 21.5 7.33V16.67C21.5 20.08 19.73 22 16.33 22H7.67C4.27 22 2.5 20.08 2.5 16.67V7.33C2.5 3.92 4.28 2 7.67 2Z" stroke="#130F26" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path>
+										<path d="M2.5 16.2L4.92 13.65C5.76 12.76 7.16 12.76 8 13.65L9.06 14.77C9.86 15.62 11.2 15.62 12 14.77L14.4 12.24C15.24 11.36 16.64 11.36 17.48 12.24L21.5 16.47" stroke="#130F26" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path>
+										<path fill-rule="evenodd" clip-rule="evenodd" d="M10.32 8.13C10.32 9.09 9.54 9.87 8.58 9.87C7.62 9.87 6.84 9.09 6.84 8.13C6.84 7.17 7.62 6.4 8.58 6.4C9.54 6.4 10.32 7.17 10.32 8.13Z" stroke="#130F26" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path>
+									</g>
+								</svg>
+								<span>Home Page</span>
+							</a>
+							<ul class="sidebar-submenu">
+								<li><a href="home_search_image.php">Search Tool Image</a></li>
+							</ul>
+						</li>
+						<li class="sidebar-list">
+							<a class="sidebar-link sidebar-title" href="javascript:void(0)">
+								<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+									<g>
 										<g>
 											<path fill-rule="evenodd" clip-rule="evenodd" d="M14.5103 10.7105C14.5103 9.3292 13.391 8.20996 12.0097 8.20996C10.6295 8.20996 9.51025 9.3292 9.51025 10.7105C9.51025 12.0907 10.6295 13.21 12.0097 13.21C13.391 13.21 14.5103 12.0907 14.5103 10.7105Z" stroke="#130F26" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path>
 											<path fill-rule="evenodd" clip-rule="evenodd" d="M11.9995 21C9.10148 21 4.5 15.9587 4.5 10.5986C4.5 6.40246 7.8571 3 11.9995 3C16.1419 3 19.5 6.40246 19.5 10.5986C19.5 15.9587 14.8985 21 11.9995 21Z" stroke="#130F26" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path>
