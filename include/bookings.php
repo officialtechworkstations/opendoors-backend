@@ -15,7 +15,16 @@ if (! function_exists('featureFlag')) {
 if (! function_exists('bookingPaymentsEnabled')) {
     function bookingPaymentsEnabled(): bool
     {
-        return featureFlag('BOOKING_PAYMENTS_ENABLED', false);
+        if (! featureFlag('BOOKING_PAYMENTS_ENABLED', false)) {
+            return false;
+        }
+        require_once __DIR__ . '/paystack_checkout.php';
+        try {
+            checkoutSecret();
+            return true;
+        } catch (Throwable $e) {
+            return false;
+        }
     }
 
     function referralsEnabled(): bool
