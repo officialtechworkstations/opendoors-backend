@@ -154,7 +154,8 @@ $serverLimit = searchBackgroundServerLimit();
 				toggleDragModeOnDblclick: false,
 				preview: '#sbg-preview',
 				crop: function(e) {
-					var w = Math.round(e.width), h = Math.round(e.height);
+					var box = (e && e.detail) || (e && e.originalEvent && e.originalEvent.detail) || e || {};
+					var w = Math.round(box.width), h = Math.round(box.height);
 					cropOk = w >= MIN_W && h >= MIN_H;
 					if (!cropOk) {
 						showAlert('warning', 'The selected area is ' + w + ' × ' + h + ' pixels. Zoom out so it covers at least ' + MIN_W + ' × ' + MIN_H + ' pixels.');
