@@ -84,6 +84,10 @@ if ($_SESSION['stype'] == 'Staff' && !in_array('Write', $country_per)) {
                                             <label>Country Name</label>
                                             <input type="text" class="form-control" placeholder="Enter Title" value="<?php echo $data['title'];?>" name="title"  required="">
                                         </div>
+										<div class="form-group mb-3">
+                                            <label>ISO Country Code</label>
+                                            <input type="text" class="form-control" placeholder="e.g. NG" value="<?php echo htmlspecialchars((string) ($data['iso_code'] ?? ''), ENT_QUOTES);?>" name="iso_code" maxlength="2" pattern="[A-Za-z]{2}" required="">
+                                        </div>
 										
                                         <div class="form-group mb-3">
                                             <label>Country Image</label>
@@ -125,6 +129,10 @@ if ($_SESSION['stype'] == 'Staff' && !in_array('Write', $country_per)) {
 										<div class="form-group mb-3">
                                             <label>Country Name</label>
                                             <input type="text" class="form-control" placeholder="Enter Title" name="title"  required="">
+                                        </div>
+										<div class="form-group mb-3">
+                                            <label>ISO Country Code</label>
+                                            <input type="text" class="form-control" placeholder="e.g. NG" name="iso_code" maxlength="2" pattern="[A-Za-z]{2}" required="">
                                         </div>
 										
                                         <div class="form-group mb-3">

@@ -2,6 +2,7 @@
 require_once "reconfig.php";
 require "estate.php";
 require_once __DIR__ . "/admin_auth.php";
+require_once __DIR__ . "/locations.php";
 
 if (($_SERVER["REQUEST_METHOD"] ?? "") === "POST" && empty($_POST) && empty($_FILES) && (int) ($_SERVER["CONTENT_LENGTH"] ?? 0) > 0) {
     http_response_code(413);
@@ -795,6 +796,8 @@ if (isset($_POST["type"])) {
     } elseif ($_POST["type"] == "add_country") {
         $okey = $_POST["status"];
         $title = $rstate->real_escape_string($_POST["title"]);
+        $isoCode = strtoupper(trim((string) ($_POST["iso_code"] ?? "")));
+        $isoCode = preg_match('/^[A-Z]{2}$/', $isoCode) ? $isoCode : "";
         $target_dir = dirname(dirname(__FILE__)) . "/images/country/";
         $url = "images/country/";
         $temp = explode(".", $_FILES["cat_img"]["name"]);
@@ -804,8 +807,8 @@ if (isset($_POST["type"])) {
 
         move_uploaded_file($_FILES["cat_img"]["tmp_name"], $target_file);
         $table = "tbl_country";
-        $field_values = ["img", "status", "title"];
-        $data_values = ["$url", "$okey", "$title"];
+        $field_values = ["img", "status", "title", "iso_code"];
+        $data_values = ["$url", "$okey", "$title", "$isoCode"];
 
         $h = new Estate();
         $check = $h->restateinsertdata($field_values, $data_values, $table);
@@ -1168,6 +1171,7 @@ if (isset($_POST["type"])) {
         $check = $h->restateinsertdata($field_values, $data_values, $table);
 
         if ($check == 1) {
+            locationRefreshProperty($rstate, (int) $rstate->insert_id, $_POST);
             $returnArr = [
                 "ResponseCode" => "200",
                 "Result" => "true",
@@ -1245,6 +1249,9 @@ if (isset($_POST["type"])) {
             $where = "where id=" . $id;
             $h = new Estate();
             $check = $h->restateupdateData($field, $table, $where);
+            if ($check == 1) {
+                locationRefreshProperty($rstate, $id, $_POST);
+            }
 
             if ($check == 1) {
                 $returnArr = [
@@ -1285,6 +1292,9 @@ if (isset($_POST["type"])) {
             $where = "where id=" . $id;
             $h = new Estate();
             $check = $h->restateupdateData($field, $table, $where);
+            if ($check == 1) {
+                locationRefreshProperty($rstate, $id, $_POST);
+            }
             if ($check == 1) {
                 $returnArr = [
                     "ResponseCode" => "200",
@@ -1368,6 +1378,8 @@ if (isset($_POST["type"])) {
         $okey = $_POST["status"];
         $id = $_POST["id"];
         $title = $rstate->real_escape_string($_POST["title"]);
+        $isoCode = strtoupper(trim((string) ($_POST["iso_code"] ?? "")));
+        $isoCode = preg_match('/^[A-Z]{2}$/', $isoCode) ? $isoCode : "";
         $target_dir = dirname(dirname(__FILE__)) . "/images/country/";
         $url = "images/country/";
         $temp = explode(".", $_FILES["cat_img"]["name"]);
@@ -1377,7 +1389,7 @@ if (isset($_POST["type"])) {
         if ($_FILES["cat_img"]["name"] != "") {
             move_uploaded_file($_FILES["cat_img"]["tmp_name"], $target_file);
             $table = "tbl_country";
-            $field = ["status" => $okey, "img" => $url, "title" => $title];
+            $field = ["status" => $okey, "img" => $url, "title" => $title, "iso_code" => $isoCode];
             $where = "where id=" . $id . "";
             $h = new Estate();
             $check = $h->restateupdateData($field, $table, $where);
@@ -1393,7 +1405,7 @@ if (isset($_POST["type"])) {
             }
         } else {
             $table = "tbl_country";
-            $field = ["status" => $okey, "title" => $title];
+            $field = ["status" => $okey, "title" => $title, "iso_code" => $isoCode];
             $where = "where id=" . $id . "";
             $h = new Estate();
             $check = $h->restateupdateData($field, $table, $where);

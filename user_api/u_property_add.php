@@ -14,6 +14,7 @@ require dirname(dirname(__FILE__)) . '/include/reconfig.php';
 require dirname(dirname(__FILE__)) . '/include/auth.php';
 require dirname(dirname(__FILE__)) . '/include/estate.php';
 require_once dirname(dirname(__FILE__)) . '/include/subscriptions.php';
+require_once dirname(dirname(__FILE__)) . '/include/locations.php';
 
 header('Content-Type: application/json');
 
@@ -57,6 +58,10 @@ $requiredFields = compact(
     'latitude', 'mobile', 'price', 'plimit', 'country_id', 'pbuysell'
 );
 
+if (trim((string) ($data['location_id'] ?? '')) !== '') {
+    unset($requiredFields['ccount']);
+}
+
 foreach ($requiredFields as $key => $val) {
     if ((string)$val === '') {
         errorResponse("Missing required field: {$key}.", 400, 'PROPERTY_MISSING_FIELDS');
@@ -71,6 +76,16 @@ if ($party_allowed === 1 && empty($party_cost)) {
 $img = $data['img'] ?? '';
 if (empty($img)) {
     errorResponse('Property image is required.', 400, 'PROPERTY_MISSING_FIELDS');
+}
+
+if (locationValidCoordinates($latitude, $longtitude) === null) {
+    errorResponse('latitude and longtitude must be valid map coordinates.', 400, 'PROPERTY_INVALID_COORDINATES');
+}
+
+$location = locationForListing($rstate, $data, true);
+$country_id = locationApplyCountry($rstate, $location, $country_id, true);
+if ($ccount === '' && $location['location']) {
+    $ccount = $rstate->real_escape_string(locationCityName($rstate, $location['location']));
 }
 
 expireLapsedSubscription($rstate, (int) $auth_uid);
@@ -134,8 +149,11 @@ if (! $check) {
 }
 
 $new_prop_id = (int)$rstate->insert_id;
+locationSaveForProperty($rstate, $new_prop_id, $location);
 $rstate->commit();
 
 successResponse('Property created successfully.', [
     'prop_id' => $new_prop_id,
+    'location' => $location['location'] ? locationToApi($rstate, $location['location']) : null,
+    'location_status' => $location['status'],
 ]);
