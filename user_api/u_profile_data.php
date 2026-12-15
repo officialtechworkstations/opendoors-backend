@@ -14,15 +14,17 @@ if ($auth_uid <= 0) {
     ];
 } else {
     $uid = $auth_uid;
-    $user_query = $rstate->query("SELECT * FROM `tbl_user` WHERE `id`= {$uid}");
-    if ($user_query->num_rows == 0) {
+    $stmt = $rstate->prepare('SELECT * FROM tbl_user WHERE id=? LIMIT 1');
+    $stmt->bind_param('i', $uid);
+    $stmt->execute();
+    $user_data = $stmt->get_result()->fetch_assoc();
+    if (! $user_data) {
         $returnArr = [
             "ResponseCode" => "401",
             "Result" => "false",
             "ResponseMsg" => "User data not found",
         ];
     } else {
-        $user_data = $user_query->fetch_assoc();
         $returnArr = [
             "ResponseCode" => "200",
             "Result" => "true",
@@ -32,10 +34,11 @@ if ($auth_uid <= 0) {
                 "ccode" => $user_data['ccode'],
                 "mobile" => $user_data['mobile'],
                 "email" => $user_data['email'],
+                "gender" => ($user_data['gender'] ?? '') === '' ? null : $user_data['gender'],
                 "refercode" => $user_data['refercode'],
-                "pro_pic" => $user_data['pro_pic'],
+                "pro_pic" => $user_data['pro_pic'] ?? '',
                 "is_subscribe" => $user_data["is_subscribe"],
-                "accept_newsletter" => $user_data["accept_newsletter"],
+                "accept_newsletter" => $user_data["accept_newsletter"] ?? 0,
             ],
         ];
     }
