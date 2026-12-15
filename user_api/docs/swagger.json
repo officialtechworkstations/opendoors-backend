@@ -12,6 +12,334 @@
     }
   ],
   "paths": {
+    "/u_search_property.php": {
+      "post": {
+        "summary": "Search properties",
+        "tags": [
+          "Locations"
+        ],
+        "description": "Backward compatible. A request is treated as the new contract when it has any of location_id, country_code, scope, page or page_size; otherwise the legacy rules apply (country_id required, plus one of keyword/price/facility, no paging, capped at 500).\n\nLocation: a valid location_id is the location constraint and includes child neighbourhoods; keyword is then ignored for matching. Unmapped legacy listings whose city/address mention the place are included too. Without location_id, keyword words must all appear (case, accents, punctuation and spacing ignored; aliases like VI → Victoria Island applied) in the title, city, address, location hierarchy or country name; a facility name also matches as before.\n\nScope: country_code limits to that country; scope=\"global\" searches everywhere and ignores the legacy country_id; otherwise a legacy country_id still filters. Conflicting location_id/country_code/country_id give 422 LOCATION_SCOPE_CONFLICT.\n\nAll filters (facility = all listed amenities, min_price, max_price, legacy price as max, rooms = minimum beds, ptype, is_featured) run on the server before total and paging, so the app should not re-filter. Only published, not deleted, not sold listings are returned. Signed-in users (Bearer) do not see their own listings. Zero matches is 200 with Result \"false\" and total 0; a failure is 503 SEARCH_UNAVAILABLE (retryable).\n\nresolved_location is set when location_id was sent or the keyword is exactly one known place; when it names several (e.g. Lagos NG and Lagos PT) location_candidates lists them so the app can ask.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "keyword": {
+                    "type": "string",
+                    "maxLength": 100
+                  },
+                  "location_id": {
+                    "type": "string",
+                    "description": "loc_… id from suggest.php"
+                  },
+                  "session_token": {
+                    "type": "string",
+                    "description": "Same token used for suggest.php, if the chosen location is unresolved"
+                  },
+                  "country_code": {
+                    "type": "string",
+                    "description": "ISO alpha-2"
+                  },
+                  "scope": {
+                    "type": "string",
+                    "enum": [
+                      "global"
+                    ]
+                  },
+                  "country_id": {
+                    "type": "integer",
+                    "description": "Legacy; don't send with new clients"
+                  },
+                  "facility": {
+                    "type": "array",
+                    "items": {
+                      "type": "integer"
+                    }
+                  },
+                  "min_price": {
+                    "type": "number"
+                  },
+                  "max_price": {
+                    "type": "number"
+                  },
+                  "rooms": {
+                    "type": "integer",
+                    "description": "Minimum bedrooms"
+                  },
+                  "ptype": {
+                    "type": "integer"
+                  },
+                  "page": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "default": 1
+                  },
+                  "page_size": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 50,
+                    "default": 20
+                  }
+                }
+              },
+              "example": {
+                "keyword": "Ikoyi",
+                "location_id": "loc_3f9a1c2b7d4e8a10",
+                "rooms": 0,
+                "facility": [],
+                "min_price": 0,
+                "max_price": 0,
+                "ptype": 0,
+                "page": 1,
+                "page_size": 20
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Results (also used for zero results, with Result \"false\")",
+            "content": {
+              "application/json": {
+                "example": {
+                  "search_propety": [
+                    {
+                      "id": "9201",
+                      "title": "Bourdillon Suite",
+                      "rate": "4",
+                      "buyorrent": "1",
+                      "plimit": "4",
+                      "city": "Lagos",
+                      "image": "images/property/abc.png",
+                      "property_type": "1",
+                      "price": "80000",
+                      "address": "12 Bourdillon Road, Ikoyi",
+                      "IS_FAVOURITE": 0,
+                      "location_id": "loc_3f9a1c2b7d4e8a10",
+                      "location_label": "Ikoyi, Lagos, Nigeria"
+                    }
+                  ],
+                  "ResponseCode": "200",
+                  "Result": "true",
+                  "ResponseMsg": "Property List Founded!",
+                  "total": 1,
+                  "page": 1,
+                  "page_size": 20,
+                  "has_more": false,
+                  "scope": "location",
+                  "resolved_location": {
+                    "id": "loc_3f9a1c2b7d4e8a10",
+                    "label": "Ikoyi, Lagos, Nigeria",
+                    "name": "Ikoyi",
+                    "type": "neighbourhood",
+                    "country_code": "NG",
+                    "region": "Lagos",
+                    "city": "Lagos",
+                    "parent_id": "loc_8b2e4d6f1a3c5e70",
+                    "latitude": 6.45,
+                    "longitude": 3.4333,
+                    "has_properties": true,
+                    "property_count": 12,
+                    "resolved": true
+                  },
+                  "location_candidates": []
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Method Not Allowed. Expected POST."
+          },
+          "422": {
+            "description": "Codes: SEARCH_INVALID_PARAMS (bad scope, country_code, prices, page, page_size), LOCATION_NOT_FOUND, LOCATION_SCOPE_CONFLICT.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "ResponseCode": "422",
+                  "Result": "false",
+                  "ResponseMsg": "location_id is not in the requested country_code.",
+                  "error_code": "LOCATION_SCOPE_CONFLICT"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Search is temporarily unavailable. Please try again.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "ResponseCode": "503",
+                  "Result": "false",
+                  "ResponseMsg": "Search is temporarily unavailable. Please try again.",
+                  "error_code": "SEARCH_UNAVAILABLE"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/locations/suggest.php": {
+      "get": {
+        "summary": "Location suggestions",
+        "tags": [
+          "Locations"
+        ],
+        "description": "Worldwide place suggestions for search and listing forms. Locations that already have listings come first, then Google Places predictions. Every result has an app-owned id (loc_…) that stays stable; send it as location_id to search, add or edit. A result with resolved=false is a Google prediction we have not looked up yet: it is resolved on first use, so its hierarchy fields and coordinates are null until then. has_properties/property_count count published listings in that area including child neighbourhoods; a place with 0 is still valid. An empty q returns the most popular inventory locations. Same-named places get the type appended to the label, e.g. 'Lagos, Nigeria (region)'. provider_status is ok, disabled (no API key), unavailable (Google failed; local results only) or not_used (empty q). No auth. Rate-limited per IP (default 60/min).",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            },
+            "example": "ikoyi"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 20,
+              "default": 10
+            }
+          },
+          {
+            "name": "country_code",
+            "in": "query",
+            "required": false,
+            "description": "ISO 3166-1 alpha-2. Omit for worldwide.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z]{2}$"
+            },
+            "example": "NG"
+          },
+          {
+            "name": "parent_id",
+            "in": "query",
+            "required": false,
+            "description": "Only places inside this location (our hierarchy only; Google predictions are skipped).",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "session_token",
+            "in": "query",
+            "required": false,
+            "description": "Optional Google autocomplete session token (UUID-like, letters/numbers/-/_). Reuse it for one typing session and send the same value to search/add when the user picks a result; it lowers Google billing.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Suggestions",
+            "content": {
+              "application/json": {
+                "example": {
+                  "locations": [
+                    {
+                      "id": "loc_3f9a1c2b7d4e8a10",
+                      "label": "Ikoyi, Lagos, Nigeria",
+                      "name": "Ikoyi",
+                      "type": "neighbourhood",
+                      "country_code": "NG",
+                      "region": "Lagos",
+                      "city": "Lagos",
+                      "parent_id": "loc_8b2e4d6f1a3c5e70",
+                      "latitude": 6.45,
+                      "longitude": 3.4333,
+                      "has_properties": true,
+                      "property_count": 12,
+                      "resolved": true
+                    },
+                    {
+                      "id": "loc_77c0d5e1b2a94f36",
+                      "label": "Ikorodu, Lagos, Nigeria",
+                      "name": "Ikorodu",
+                      "type": "city",
+                      "country_code": null,
+                      "region": null,
+                      "city": null,
+                      "parent_id": null,
+                      "latitude": null,
+                      "longitude": null,
+                      "has_properties": false,
+                      "property_count": 0,
+                      "resolved": false
+                    }
+                  ],
+                  "provider_status": "ok",
+                  "ResponseCode": "200",
+                  "Result": "true",
+                  "ResponseMsg": "Locations found."
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Method Not Allowed. Expected GET.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "ResponseCode": "405",
+                  "Result": "false",
+                  "ResponseMsg": "Method Not Allowed. Expected GET."
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid q/limit/country_code/parent_id. Codes: LOCATION_QUERY_TOO_LONG, LOCATION_INVALID_PARAMS, LOCATION_NOT_FOUND (parent_id), LOCATION_SCOPE_CONFLICT (parent_id outside country_code).",
+            "content": {
+              "application/json": {
+                "example": {
+                  "ResponseCode": "422",
+                  "Result": "false",
+                  "ResponseMsg": "limit must be between 1 and 20.",
+                  "error_code": "LOCATION_INVALID_PARAMS"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many location searches. Please wait a moment and try again.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "ResponseCode": "429",
+                  "Result": "false",
+                  "ResponseMsg": "Too many location searches. Please wait a moment and try again.",
+                  "error_code": "RATE_LIMITED"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Location suggestions are temporarily unavailable. Please try again.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "ResponseCode": "503",
+                  "Result": "false",
+                  "ResponseMsg": "Location suggestions are temporarily unavailable. Please try again.",
+                  "error_code": "LOCATION_PROVIDER_UNAVAILABLE"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/bookings/quote.php": {
       "get": {
         "summary": "Booking quote",

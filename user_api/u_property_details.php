@@ -1,6 +1,7 @@
 <?php
 require dirname(dirname(__FILE__)) . '/include/reconfig.php';
 require_once dirname(dirname(__FILE__)) . '/include/public_input.php';
+require_once dirname(dirname(__FILE__)) . '/include/locations.php';
 header('Content-type: text/json');
 $data = json_decode(file_get_contents('php://input') , true);
 $data = publicBrowseInput($data, $rstate);
@@ -77,6 +78,7 @@ if ($pro_id == '' or $uid == '') {
     $fp['bathroom'] = $sel['bathroom'];
     $fp['sqrft'] = $sel['sqrft'];
     $fp['description'] = $sel['description'];
+    $fp['location'] = locationForProperty($rstate, $sel);
     $fp['latitude'] = $sel['latitude'];
     // Host phone visibility: the owner always sees their own number; other
     // users see it per the admin-configured mode (full / partial / hidden).

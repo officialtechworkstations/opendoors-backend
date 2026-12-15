@@ -2,6 +2,7 @@
 require dirname(dirname(__FILE__)) . "/include/reconfig.php";
 require_once dirname(dirname(__FILE__)) . "/include/auth.php";
 require_once dirname(dirname(__FILE__)) . "/include/subscriptions.php";
+require_once dirname(dirname(__FILE__)) . "/include/locations.php";
 header("Content-type: text/json");
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -41,11 +42,12 @@ $pbuysell = $text("pbuysell");
 $party_allowed = ! empty($data['party_allowed']) ? 1 : 0;
 $party_cost = (float) ($data['party_cost'] ?? 0);
 $caution_fee = (float) ($data['caution_fee'] ?? 0);
+$requestedLocationId = trim((string) ($data['location_id'] ?? ''));
 
 if (
     $prop_id <= 0 or $pbuysell == "" or $country_id == "" or $plimit == "" or
     $status == "" or $title == "" or $address == "" or
-    $description == "" or $ccount == "" or $facility == "" or $ptype == "" or
+    $description == "" or ($ccount == "" && $requestedLocationId === "") or $facility == "" or $ptype == "" or
     $beds == "" or $bathroom == "" or $sqft == "" or $rate == "" or $latitude == "" or
     $mobile == "" or $price == "" or ($party_allowed == 1 && ! $party_cost)) {
     $returnArr = [
@@ -54,7 +56,7 @@ if (
         "ResponseMsg" => "Something Went Wrong!",
     ];
 } else {
-    $stmt = $rstate->prepare("SELECT id, status FROM tbl_property WHERE id=? AND add_user_id=? AND deleted_at IS NULL LIMIT 1");
+    $stmt = $rstate->prepare("SELECT id, status, latitude, longtitude, address, city, location_id, location_status FROM tbl_property WHERE id=? AND add_user_id=? AND deleted_at IS NULL LIMIT 1");
     $stmt->bind_param("ii", $prop_id, $user_id);
     $stmt->execute();
     $existingProperty = $stmt->get_result()->fetch_assoc();
@@ -78,6 +80,25 @@ if (
     }
 
     if ($existingProperty) {
+        if (locationValidCoordinates($latitude, $longtitude) === null) {
+            errorResponse('latitude and longtitude must be valid map coordinates.', 400, 'PROPERTY_INVALID_COORDINATES');
+        }
+        $currentLocation = $existingProperty['location_id'] ? locationRow($rstate, (int) $existingProperty['location_id']) : null;
+        $requestedLocation = $requestedLocationId !== '' ? locationByPublicId($rstate, $requestedLocationId) : null;
+        $locationChanged = $existingProperty['location_status'] !== 'mapped'
+            || ($requestedLocationId !== '' && (! $currentLocation || ! $requestedLocation || strpos((string) $currentLocation['path'], (string) $requestedLocation['path']) !== 0))
+            || (string) $existingProperty['latitude'] !== $latitude
+            || (string) $existingProperty['longtitude'] !== $longtitude
+            || (string) $existingProperty['address'] !== $address
+            || ($ccount !== '' && (string) $existingProperty['city'] !== $ccount);
+        $location = $locationChanged ? locationForListing($rstate, $data, true) : null;
+        if ($location) {
+            $country_id = locationApplyCountry($rstate, $location, $country_id, true);
+        }
+        if ($ccount === '') {
+            $ccount = $location && $location['location'] ? locationCityName($rstate, $location['location']) : (string) $existingProperty['city'];
+        }
+
         $pbuysell = (int) $pbuysell;
         $country_id = (int) $country_id;
         $plimit = (int) $plimit;
@@ -113,6 +134,9 @@ if (
         $stmt = $rstate->prepare($sql);
         $stmt->bind_param($types, ...$values);
         $stmt->execute();
+        if ($location) {
+            locationSaveForProperty($rstate, $prop_id, $location);
+        }
 
         $returnArr = [
             "ResponseCode" => "200",

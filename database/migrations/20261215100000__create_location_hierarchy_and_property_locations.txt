@@ -1,0 +1,82 @@
+CREATE TABLE IF NOT EXISTS `tbl_location` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `public_id` VARCHAR(24) NOT NULL,
+  `type` ENUM('country','region','city','neighbourhood') NULL DEFAULT NULL,
+  `status` ENUM('resolved','pending') NOT NULL DEFAULT 'resolved',
+  `parent_id` INT UNSIGNED NULL DEFAULT NULL,
+  `merged_into` INT UNSIGNED NULL DEFAULT NULL,
+  `country_code` CHAR(2) NULL DEFAULT NULL,
+  `name` VARCHAR(191) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `name_norm` VARCHAR(191) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `label` VARCHAR(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `path` VARCHAR(255) NOT NULL DEFAULT '',
+  `path_names` VARCHAR(1024) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '',
+  `latitude` DECIMAL(10,7) NULL DEFAULT NULL,
+  `longitude` DECIMAL(10,7) NULL DEFAULT NULL,
+  `google_place_id` VARCHAR(255) NULL DEFAULT NULL,
+  `provider_fetched_at` DATETIME NULL DEFAULT NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_location_public_id` (`public_id`),
+  UNIQUE KEY `uq_location_google_place_id` (`google_place_id`),
+  KEY `idx_location_parent_type_name` (`parent_id`, `type`, `name_norm`),
+  KEY `idx_location_name_norm` (`name_norm`),
+  KEY `idx_location_path` (`path`),
+  KEY `idx_location_country` (`country_code`, `status`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `tbl_location_alias` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `country_code` CHAR(2) NOT NULL,
+  `alias` VARCHAR(191) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `alias_norm` VARCHAR(191) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `canonical` VARCHAR(191) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `canonical_norm` VARCHAR(191) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_location_alias` (`country_code`, `alias_norm`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT IGNORE INTO `tbl_location_alias` (`country_code`, `alias`, `alias_norm`, `canonical`, `canonical_norm`) VALUES
+  ('NG', 'VI', 'vi', 'Victoria Island', 'victoria island'),
+  ('NG', 'V.I.', 'v i', 'Victoria Island', 'victoria island'),
+  ('NG', 'VGC', 'vgc', 'Victoria Garden City', 'victoria garden city'),
+  ('NG', 'Lekki Phase One', 'lekki phase one', 'Lekki Phase 1', 'lekki phase 1'),
+  ('NG', 'Lekki Ph 1', 'lekki ph 1', 'Lekki Phase 1', 'lekki phase 1'),
+  ('NG', 'Lekki Phase I', 'lekki phase i', 'Lekki Phase 1', 'lekki phase 1'),
+  ('NG', 'Old Ikoyi', 'old ikoyi', 'Ikoyi', 'ikoyi'),
+  ('NG', 'Banana Island Ikoyi', 'banana island ikoyi', 'Banana Island', 'banana island'),
+  ('NG', 'Lagos Island', 'lagos island', 'Lagos', 'lagos'),
+  ('NG', 'FCT', 'fct', 'Abuja', 'abuja'),
+  ('NG', 'PH', 'ph', 'Port Harcourt', 'port harcourt');
+
+CREATE TABLE IF NOT EXISTS `tbl_location_cache` (
+  `cache_key` CHAR(64) NOT NULL,
+  `payload` MEDIUMTEXT NOT NULL,
+  `expires_at` DATETIME NOT NULL,
+  PRIMARY KEY (`cache_key`),
+  KEY `idx_location_cache_expires` (`expires_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `tbl_api_rate_limit` (
+  `bucket` CHAR(64) NOT NULL,
+  `window_start` INT UNSIGNED NOT NULL,
+  `hits` INT UNSIGNED NOT NULL DEFAULT 0,
+  PRIMARY KEY (`bucket`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+ALTER TABLE `tbl_country`
+  ADD COLUMN `iso_code` CHAR(2) NULL DEFAULT NULL AFTER `title`,
+  ADD KEY `idx_country_iso_code` (`iso_code`);
+
+UPDATE `tbl_country` SET `iso_code` = 'NG' WHERE `iso_code` IS NULL AND LOWER(TRIM(`title`)) = 'nigeria';
+
+ALTER TABLE `tbl_property`
+  MODIFY `city` TEXT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  ADD COLUMN `location_id` INT UNSIGNED NULL DEFAULT NULL AFTER `country_id`,
+  ADD COLUMN `location_status` ENUM('mapped','unresolved','needs_review') NOT NULL DEFAULT 'unresolved' AFTER `location_id`,
+  ADD COLUMN `location_input` VARCHAR(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL AFTER `location_status`,
+  ADD COLUMN `location_note` VARCHAR(255) NULL DEFAULT NULL AFTER `location_input`,
+  ADD KEY `idx_property_location` (`location_id`),
+  ADD KEY `idx_property_location_status` (`location_status`),
+  ADD KEY `idx_property_search` (`status`, `is_sell`, `deleted_at`, `country_id`);
