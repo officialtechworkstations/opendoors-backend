@@ -48,6 +48,10 @@ $countryCode = strtoupper(trim((string) ($raw['country_code'] ?? '')));
 if ($countryCode !== '' && ! preg_match('/^[A-Z]{2}$/', $countryCode)) {
     $invalid('country_code must be a two-letter ISO code.');
 }
+$sessionToken = locationSessionToken($raw['session_token'] ?? '');
+if ($sessionToken === null) {
+    $invalid('session_token may only contain letters, numbers, dashes and underscores.');
+}
 $numberOrZero = static function ($key) use ($raw, $invalid) {
     $value = $raw[$key] ?? 0;
     if ($value === '' || $value === null) {
@@ -85,7 +89,7 @@ try {
         }
         if ($location['status'] !== 'resolved') {
             try {
-                $location = locationResolve($rstate, $location, trim((string) ($raw['session_token'] ?? '')));
+                $location = locationResolve($rstate, $location, $sessionToken);
             } catch (PlacesUnavailable $e) {
                 errorResponse('Search is temporarily unavailable. Please try again.', 503, 'SEARCH_UNAVAILABLE');
             }
@@ -226,22 +230,23 @@ try {
 
     $resolved = null;
     $candidates = [];
+    $didYouMean = null;
     if ($location) {
         $resolved = locationToApi($rstate, $location);
     } elseif ($variants) {
-        $placeholders = implode(',', array_fill(0, count($variants), '?'));
-        $sql = "SELECT * FROM tbl_location WHERE status = 'resolved' AND merged_into IS NULL AND name_norm IN ({$placeholders})" . ($countryCode !== '' ? ' AND country_code = ?' : '') . ' ORDER BY CHAR_LENGTH(path) ASC LIMIT 6';
-        $lookup = array_merge($variants, $countryCode !== '' ? [$countryCode] : []);
-        $stmt = $rstate->prepare($sql);
-        $stmt->bind_param(str_repeat('s', count($lookup)), ...$lookup);
-        $stmt->execute();
-        $matches = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
-        if (count($matches) === 1) {
-            $resolved = locationToApi($rstate, $matches[0]);
-        } else {
-            foreach (array_slice($matches, 0, 5) as $match) {
-                $candidates[] = locationToApi($rstate, $match);
-            }
+        $useProvider = $isV2 && placesEnabled()
+            && locationRateLimit($rstate, 'ambiguity|' . (string) ($_SERVER['REMOTE_ADDR'] ?? 'unknown'), (int) authConfig('LOCATION_SUGGEST_RATE_LIMIT', 60), 60);
+        try {
+            $options = locationAmbiguity($rstate, $keyword, $countryCode, $useProvider)['options'];
+        } catch (Throwable $e) {
+            error_log('u_search_property ambiguity check failed: ' . $e->getMessage());
+            $options = [];
+        }
+        if (count($options) === 1) {
+            $resolved = $options[0];
+        } elseif (count($options) > 1) {
+            $candidates = $options;
+            $didYouMean = ['query' => $keyword, 'options' => $options];
         }
     }
 } catch (Throwable $e) {
@@ -261,5 +266,6 @@ echo json_encode([
     "scope" => $location ? 'location' : ($countryCode !== '' ? 'country' : ($scope === 'global' || $country_id === '' ? 'global' : 'legacy_country')),
     "resolved_location" => $resolved,
     "location_candidates" => $candidates,
+    "did_you_mean" => $didYouMean,
 ]);
 exit;

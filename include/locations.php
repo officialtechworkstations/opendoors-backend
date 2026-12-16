@@ -34,6 +34,21 @@ if (! function_exists('locationNormalize')) {
         return array_slice($tokens, 0, 8);
     }
 
+    function locationSessionToken($value): ?string
+    {
+        if ($value === null || $value === '') {
+            return '';
+        }
+        if (! is_scalar($value)) {
+            return null;
+        }
+        $token = trim((string) $value);
+        if ($token === '') {
+            return '';
+        }
+        return preg_match('/^[A-Za-z0-9_-]{1,64}$/', $token) ? $token : null;
+    }
+
     function locationNewPublicId(): string
     {
         return 'loc_' . bin2hex(random_bytes(8));
@@ -390,11 +405,98 @@ if (! function_exists('locationNormalize')) {
         if (! $results) {
             return ['row' => null, 'ambiguous' => false];
         }
-        $chain = locationChainFromComponents($results[0]['components']);
+        $rows = [];
+        foreach (array_slice($results, 0, 5) as $result) {
+            $chain = locationChainFromComponents($result['components']);
+            $row = $chain ? locationUpsertChain($db, $chain) : null;
+            if ($row) {
+                $rows[(int) $row['id']] = $row;
+            }
+        }
         return [
-            'row' => $chain ? locationUpsertChain($db, $chain) : null,
+            'row' => $rows ? reset($rows) : null,
+            'rows' => array_values($rows),
             'ambiguous' => count($results) > 1 || $results[0]['partial_match'],
         ];
+    }
+
+    function locationDistinctLabels(array $options): array
+    {
+        $counts = array_count_values(array_map(static fn ($o) => mb_strtolower((string) $o['label'], 'UTF-8'), $options));
+        foreach ($options as &$option) {
+            if ($counts[mb_strtolower((string) $option['label'], 'UTF-8')] > 1 && $option['type']) {
+                $option['label'] .= ' (' . $option['type'] . ')';
+            }
+        }
+        unset($option);
+        return $options;
+    }
+
+    function locationAmbiguity(mysqli $db, string $text, string $countryCode = '', bool $useProvider = true): array
+    {
+        $result = ['options' => [], 'provider_status' => 'not_used'];
+        $norm = locationNormalize($text);
+        if ($norm === '') {
+            return $result;
+        }
+        $variants = locationVariants($db, $norm, $countryCode);
+        $placeholders = implode(',', array_fill(0, count($variants), '?'));
+        $sql = "SELECT * FROM tbl_location WHERE status = 'resolved' AND merged_into IS NULL AND name_norm IN ({$placeholders})" . ($countryCode !== '' ? ' AND country_code = ?' : '') . ' ORDER BY CHAR_LENGTH(path) ASC LIMIT 10';
+        $lookup = array_merge($variants, $countryCode !== '' ? [$countryCode] : []);
+        $stmt = $db->prepare($sql);
+        $stmt->bind_param(str_repeat('s', count($lookup)), ...$lookup);
+        $stmt->execute();
+        $rows = [];
+        foreach ($stmt->get_result()->fetch_all(MYSQLI_ASSOC) as $row) {
+            $rows[(int) $row['id']] = $row;
+        }
+
+        if ($useProvider && placesEnabled() && mb_strlen($norm, 'UTF-8') >= 2) {
+            $result['provider_status'] = 'ok';
+            try {
+                $cacheKey = 'autocomplete|' . $countryCode . '|' . $norm;
+                $predictions = locationCacheGet($db, $cacheKey);
+                if ($predictions === null) {
+                    $predictions = placesAutocomplete($text, $countryCode);
+                    locationCacheSet($db, $cacheKey, $predictions, 600);
+                }
+                $lookups = 0;
+                foreach ($predictions as $prediction) {
+                    if (! in_array(locationNormalize((string) $prediction['name']), $variants, true)) {
+                        continue;
+                    }
+                    $row = locationByPlaceId($db, $prediction['place_id']) ?? locationPending($db, $prediction);
+                    if (! $row) {
+                        continue;
+                    }
+                    if ($row['status'] !== 'resolved') {
+                        if ($lookups >= 5) {
+                            continue;
+                        }
+                        $lookups++;
+                        try {
+                            $row = locationResolve($db, $row);
+                        } catch (PlacesUnavailable $e) {
+                            continue;
+                        }
+                    }
+                    if (! $row || ($countryCode !== '' && $row['country_code'] !== $countryCode)) {
+                        continue;
+                    }
+                    $rows[(int) $row['id']] = $row;
+                }
+            } catch (PlacesUnavailable $e) {
+                $result['provider_status'] = 'unavailable';
+            }
+        }
+
+        $options = [];
+        foreach (array_slice($rows, 0, 10) as $row) {
+            $options[] = locationToApi($db, $row);
+        }
+        usort($options, static fn ($a, $b) => [$b['property_count'], $a['label']] <=> [$a['property_count'], $b['label']]);
+        $result['options'] = locationDistinctLabels(array_slice($options, 0, 5));
+        return $result;
     }
 
     function locationValidCoordinates($latitude, $longitude): ?array
@@ -442,12 +544,15 @@ if (! function_exists('locationNormalize')) {
     function locationToApi(mysqli $db, array $row, ?int $count = null): array
     {
         $resolved = $row['status'] === 'resolved';
+        $country = null;
         $region = null;
         $city = null;
         $parentPublic = null;
         if ($resolved) {
             foreach (locationAncestors($db, $row) as $ancestor) {
-                if ($ancestor['type'] === 'region') {
+                if ($ancestor['type'] === 'country') {
+                    $country = $ancestor['name'];
+                } elseif ($ancestor['type'] === 'region') {
                     $region = $ancestor['name'];
                 } elseif ($ancestor['type'] === 'city') {
                     $city = $ancestor['name'];
@@ -463,6 +568,7 @@ if (! function_exists('locationNormalize')) {
             'label' => $row['label'],
             'name' => $row['name'],
             'type' => $row['type'],
+            'country' => $country,
             'country_code' => $row['country_code'],
             'region' => $region,
             'city' => $city,
@@ -524,7 +630,15 @@ if (! function_exists('locationNormalize')) {
             'status' => 'unresolved',
             'input' => mb_substr($input, 0, 512),
             'note' => null,
+            'did_you_mean' => null,
         ];
+        $sessionToken = locationSessionToken($data['session_token'] ?? '');
+        if ($sessionToken === null) {
+            if ($strict) {
+                errorResponse('session_token may only contain letters, numbers, dashes and underscores.', 422, 'LOCATION_INVALID_PARAMS');
+            }
+            $sessionToken = '';
+        }
         $coords = locationValidCoordinates($data['latitude'] ?? null, $data['longtitude'] ?? ($data['longitude'] ?? null));
         try {
             if ($publicId !== '') {
@@ -535,7 +649,7 @@ if (! function_exists('locationNormalize')) {
                     }
                     return $result;
                 }
-                $row = locationResolve($db, $row, trim((string) ($data['session_token'] ?? '')));
+                $row = locationResolve($db, $row, $sessionToken);
                 if ($coords && placesEnabled()) {
                     try {
                         $precise = locationFromCoordinates($db, $coords[0], $coords[1]);
@@ -566,6 +680,8 @@ if (! function_exists('locationNormalize')) {
                 } elseif ($found['row']) {
                     $result['status'] = 'needs_review';
                     $result['note'] = mb_substr('Possible match: ' . $found['row']['label'], 0, 255);
+                    $options = array_map(static fn ($row) => locationToApi($db, $row), $found['rows']);
+                    $result['did_you_mean'] = ['query' => $result['input'], 'options' => locationDistinctLabels($options)];
                 }
             }
         } catch (PlacesUnavailable $e) {

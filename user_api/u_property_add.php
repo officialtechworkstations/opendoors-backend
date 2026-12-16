@@ -156,4 +156,5 @@ successResponse('Property created successfully.', [
     'prop_id' => $new_prop_id,
     'location' => $location['location'] ? locationToApi($rstate, $location['location']) : null,
     'location_status' => $location['status'],
+    'did_you_mean' => $location['did_you_mean'],
 ]);

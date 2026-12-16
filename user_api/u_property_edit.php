@@ -143,6 +143,11 @@ if (
             "Result" => "true",
             "ResponseMsg" => "Property Update Successfully",
         ];
+        if ($location) {
+            $returnArr['location'] = $location['location'] ? locationToApi($rstate, $location['location']) : null;
+            $returnArr['location_status'] = $location['status'];
+            $returnArr['did_you_mean'] = $location['did_you_mean'];
+        }
     } else {
         $returnArr = [
             "ResponseCode" => "401",

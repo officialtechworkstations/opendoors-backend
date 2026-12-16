@@ -18,7 +18,7 @@
         "tags": [
           "Locations"
         ],
-        "description": "Backward compatible. A request is treated as the new contract when it has any of location_id, country_code, scope, page or page_size; otherwise the legacy rules apply (country_id required, plus one of keyword/price/facility, no paging, capped at 500).\n\nLocation: a valid location_id is the location constraint and includes child neighbourhoods; keyword is then ignored for matching. Unmapped legacy listings whose city/address mention the place are included too. Without location_id, keyword words must all appear (case, accents, punctuation and spacing ignored; aliases like VI → Victoria Island applied) in the title, city, address, location hierarchy or country name; a facility name also matches as before.\n\nScope: country_code limits to that country; scope=\"global\" searches everywhere and ignores the legacy country_id; otherwise a legacy country_id still filters. Conflicting location_id/country_code/country_id give 422 LOCATION_SCOPE_CONFLICT.\n\nAll filters (facility = all listed amenities, min_price, max_price, legacy price as max, rooms = minimum beds, ptype, is_featured) run on the server before total and paging, so the app should not re-filter. Only published, not deleted, not sold listings are returned. Signed-in users (Bearer) do not see their own listings. Zero matches is 200 with Result \"false\" and total 0; a failure is 503 SEARCH_UNAVAILABLE (retryable).\n\nresolved_location is set when location_id was sent or the keyword is exactly one known place; when it names several (e.g. Lagos NG and Lagos PT) location_candidates lists them so the app can ask.",
+        "description": "Backward compatible. A request is treated as the new contract when it has any of location_id, country_code, scope, page or page_size; otherwise the legacy rules apply (country_id required, plus one of keyword/price/facility, no paging, capped at 500).\n\nLocation: a valid location_id is the location constraint and includes child neighbourhoods; keyword is then ignored for matching. Unmapped legacy listings whose city/address mention the place are included too. Without location_id, keyword words must all appear (case, accents, punctuation and spacing ignored; aliases like VI → Victoria Island applied) in the title, city, address, location hierarchy or country name; a facility name also matches as before.\n\nScope: country_code limits to that country; scope=\"global\" searches everywhere and ignores the legacy country_id; otherwise a legacy country_id still filters. Conflicting location_id/country_code/country_id give 422 LOCATION_SCOPE_CONFLICT.\n\nAll filters (facility = all listed amenities, min_price, max_price, legacy price as max, rooms = minimum beds, ptype, is_featured) run on the server before total and paging, so the app should not re-filter. Only published, not deleted, not sold listings are returned. Signed-in users (Bearer) do not see their own listings. Zero matches is 200 with Result \"false\" and total 0; a failure is 503 SEARCH_UNAVAILABLE (retryable).\n\nresolved_location is set when location_id was sent or the keyword is exactly one known place; when it names several (e.g. Lagos NG and Lagos PT) location_candidates lists them so the app can ask.\n\nDid you mean: when the keyword (no location_id) is the name of 2 or more distinct places, did_you_mean is {query, options[]} with each option's id, label (always distinguishable), name, type, city, region, country, country_code and property_count; otherwise it is null. Options come from stored places and, for new-contract requests, from Google (worldwide, cached 10 minutes). Nothing is auto-selected: results still match the typed keyword. When the user picks an option, search again with that id as location_id. location_candidates repeats the options for older clients.",
         "requestBody": {
           "required": true,
           "content": {
@@ -36,7 +36,7 @@
                   },
                   "session_token": {
                     "type": "string",
-                    "description": "Same token used for suggest.php, if the chosen location is unresolved"
+                    "description": "Same token used for suggest.php; forwarded to Google Place Details if the chosen location is unresolved. Letters, numbers, - and _ only (max 64), otherwise 422 SEARCH_INVALID_PARAMS"
                   },
                   "country_code": {
                     "type": "string",
@@ -134,6 +134,7 @@
                     "label": "Ikoyi, Lagos, Nigeria",
                     "name": "Ikoyi",
                     "type": "neighbourhood",
+                    "country": "Nigeria",
                     "country_code": "NG",
                     "region": "Lagos",
                     "city": "Lagos",
@@ -144,7 +145,8 @@
                     "property_count": 12,
                     "resolved": true
                   },
-                  "location_candidates": []
+                  "location_candidates": [],
+                  "did_you_mean": null
                 }
               }
             }
