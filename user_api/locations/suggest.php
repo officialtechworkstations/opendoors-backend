@@ -83,13 +83,23 @@ if ($norm === '') {
     $providerStatus = 'not_used';
 } else {
     foreach (locationVariants($rstate, $norm, $countryCode) as $variant) {
-        $sql = "SELECT * FROM tbl_location WHERE status = 'resolved' AND merged_into IS NULL AND (name_norm LIKE ? OR name_norm LIKE ? OR path_names LIKE ?)" . $scopeSql . ' ORDER BY (name_norm = ?) DESC, CHAR_LENGTH(name_norm) ASC LIMIT 25';
-        $params = array_merge([$variant . '%', '% ' . $variant . '%', $variant . '%'], $scopeParams, [$variant]);
+        $tokens = locationTokens($variant);
+        $tokenSql = '';
+        $tokenParams = [];
+        if (count($tokens) > 1) {
+            $tokenSql = " OR (CONCAT(' ', name_norm) LIKE ?" . str_repeat(" AND CONCAT(' ', path_names) LIKE ?", count($tokens)) . ')';
+            $tokenParams[] = '% ' . $tokens[0] . '%';
+            foreach ($tokens as $token) {
+                $tokenParams[] = '% ' . $token . '%';
+            }
+        }
+        $sql = "SELECT * FROM tbl_location WHERE status = 'resolved' AND merged_into IS NULL AND (name_norm LIKE ? OR name_norm LIKE ? OR path_names LIKE ?" . $tokenSql . ')' . $scopeSql . ' ORDER BY (name_norm = ?) DESC, CHAR_LENGTH(name_norm) ASC LIMIT 25';
+        $params = array_merge([$variant . '%', '% ' . $variant . '%', $variant . '%'], $tokenParams, $scopeParams, [$variant]);
         $stmt = $rstate->prepare($sql);
-        $stmt->bind_param('sss' . $scopeTypes . 's', ...$params);
+        $stmt->bind_param('sss' . str_repeat('s', count($tokenParams)) . $scopeTypes . 's', ...$params);
         $stmt->execute();
         foreach ($stmt->get_result()->fetch_all(MYSQLI_ASSOC) as $row) {
-            $score = $row['name_norm'] === $variant ? 100 : (strpos($row['path_names'], $variant) === 0 ? 80 : (strpos($row['name_norm'], $variant) === 0 ? 60 : 40));
+            $score = $row['name_norm'] === $variant ? 100 : (strpos($row['path_names'], $variant) === 0 ? 80 : (strpos($row['name_norm'], $variant) === 0 ? 60 : ($tokenSql !== '' && strpos($row['name_norm'], $tokens[0]) === 0 ? 70 : 40)));
             $id = (int) $row['id'];
             if (! isset($candidates[$id]) || $candidates[$id]['score'] < $score) {
                 $candidates[$id] = ['row' => $row, 'score' => $score];

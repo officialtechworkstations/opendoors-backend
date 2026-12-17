@@ -517,9 +517,21 @@ if (! function_exists('locationNormalize')) {
         $params[] = $location['path'] . '%';
         $types .= 's';
         $sql = '(pl.path LIKE ?';
+        $columns = ['p.city', 'p.address', 'p.location_input'];
         $variants = locationVariants($db, (string) $location['name_norm'], (string) $location['country_code']);
-        $text = locationTextCondition($variants, ['p.city', 'p.address', 'p.location_input'], $params, $types);
+        $text = locationTextCondition($variants, $columns, $params, $types);
         if ($text !== '') {
+            $context = [];
+            foreach (locationAncestors($db, $location) as $ancestor) {
+                if ((int) $ancestor['id'] !== (int) $location['id'] && in_array($ancestor['type'], ['region', 'city'], true)) {
+                    $context[] = (string) $ancestor['name_norm'];
+                    $context[] = trim(preg_replace('/\b(state|province|region|county|lga)$/', '', (string) $ancestor['name_norm']) ?? '');
+                }
+            }
+            $context = array_values(array_unique(array_filter($context)));
+            if ($context) {
+                $text .= ' AND ' . locationTextCondition($context, $columns, $params, $types);
+            }
             $countryIds = $location['country_code'] ? locationCountryIds($db, (string) $location['country_code']) : [];
             $countrySql = $countryIds ? ' AND p.country_id IN (' . implode(',', $countryIds) . ')' : '';
             $sql .= ' OR (p.location_id IS NULL AND ' . $text . $countrySql . ')';

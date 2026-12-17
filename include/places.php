@@ -59,7 +59,7 @@ if (! function_exists('placesApiKey')) {
     {
         $body = [
             'input' => $input,
-            'includedPrimaryTypes' => ['(regions)'],
+            'includedPrimaryTypes' => ['neighborhood', 'sublocality', 'locality', 'administrative_area_level_1', 'administrative_area_level_2'],
             'languageCode' => 'en',
         ];
         if ($countryCode !== '') {
