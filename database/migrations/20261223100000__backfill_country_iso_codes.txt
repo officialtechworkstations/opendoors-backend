@@ -1,0 +1,22 @@
+-- Backfill ISO 3166-1 alpha-2 codes for existing active country rows.
+--
+-- 20261215100000 only matched a title of 'Nigeria', but the live Nigeria row is
+-- stored under its legacy telephone-prefix label '+234', so its iso_code stayed
+-- NULL. The listing resolver (locationApplyCountry) matches provider country
+-- codes against tbl_country.iso_code, so every mapped Nigerian location was
+-- rejected with LOCATION_COUNTRY_UNSUPPORTED.
+--
+-- Existing rows are updated in place: no IDs change and no rows are added.
+-- The '+234' title is kept as-is for older clients; it is only matched here as
+-- a legacy alias for Nigeria and is never treated as an ISO code itself.
+-- Idempotent: only rows whose iso_code is still NULL are touched.
+
+UPDATE `tbl_country`
+SET `iso_code` = 'NG'
+WHERE `iso_code` IS NULL
+  AND REPLACE(TRIM(`title`), ' ', '') IN ('+234', '234');
+
+UPDATE `tbl_country`
+SET `iso_code` = 'KE'
+WHERE `iso_code` IS NULL
+  AND LOWER(TRIM(`title`)) = 'kenya';
